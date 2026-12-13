@@ -90,6 +90,10 @@ PopupSurface {
                             width: group.width
                             entry: modelData
                             showAppName: false
+                            onActivated: {
+                                if (invokeDefault())
+                                    PopupManager.close();
+                            }
                         }
                     }
                 }

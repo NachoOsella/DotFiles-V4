@@ -78,16 +78,17 @@ Singleton {
         return Qt.formatDate(timestamp, "d MMM");
     }
 
+    // The app's icon only. The image hint is handled separately as avatar or preview.
     function iconSource(notification: var): string {
         const iconName = notification.appIcon.toString();
         if (iconName.startsWith("/") || iconName.startsWith("file:") || iconName.startsWith("data:"))
             return iconName;
-        if (iconName.length > 0) {
-            const resolved = Quickshell.iconPath(iconName, true);
-            if (resolved.length > 0)
-                return resolved;
-        }
-        return notification.image.toString();
+        if (iconName.length > 0)
+            return Quickshell.iconPath(iconName, true);
+        // Apps that send no icon (or only an image) still get one from their desktop entry.
+        const entry = (notification.desktopEntry.length > 0 ? DesktopEntries.byId(notification.desktopEntry) : null)
+            || (notification.appName.length > 0 ? DesktopEntries.heuristicLookup(notification.appName) : null);
+        return entry && entry.icon.length > 0 ? Quickshell.iconPath(entry.icon, true) : "";
     }
 
     function attachedImage(notification: var): string {

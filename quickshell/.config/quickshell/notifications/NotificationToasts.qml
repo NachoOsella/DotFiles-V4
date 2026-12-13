@@ -50,13 +50,35 @@ PanelWindow {
                 id: toast
 
                 required property var modelData
+                // Critical notifications stay until handled unless the app sets its own timeout.
+                readonly property int timeout: notification.expireTimeout > 0
+                    ? Math.min(Settings.notificationMaxTimeout, Math.max(Settings.notificationMinTimeout, notification.expireTimeout))
+                    : critical ? 0 : Settings.notificationTimeout
+                property real remaining: 1
+                property bool closing: false
+
+                function close(): void {
+                    if (closing)
+                        return;
+                    closing = true;
+                    countdown.stop();
+                    exit.start();
+                }
+
                 width: toastColumn.width
                 entry: modelData
-                color: hovered ? Theme.bg2 : Theme.surface
+                baseColor: Theme.surface
+                progress: timeout > 0 ? remaining : -1
 
                 opacity: 0
                 transform: Translate { id: slide; x: 24 }
                 Component.onCompleted: entrance.start()
+
+                // Clicking runs the app's default action (Discord opens the chat), then the toast leaves.
+                onActivated: {
+                    toast.invokeDefault();
+                    toast.close();
+                }
 
                 ParallelAnimation {
                     id: entrance
@@ -64,19 +86,26 @@ PanelWindow {
                     NumberAnimation { target: slide; property: "x"; to: 0; duration: Settings.animationNormal; easing.type: Easing.OutCubic }
                 }
 
-                MouseArea {
-                    anchors.fill: parent
-                    z: -1
-                    onClicked: NotificationService.hideToast(toast.notification)
+                SequentialAnimation {
+                    id: exit
+                    ParallelAnimation {
+                        NumberAnimation { target: toast; property: "opacity"; to: 0; duration: Settings.animationNormal; easing.type: Easing.InCubic }
+                        NumberAnimation { target: slide; property: "x"; to: 32; duration: Settings.animationNormal; easing.type: Easing.InCubic }
+                    }
+                    ScriptAction { script: NotificationService.hideToast(toast.notification) }
                 }
 
-                // The timer pauses while hovered so a toast is never pulled away mid-read.
-                Timer {
-                    interval: toast.notification.expireTimeout > 0
-                        ? Math.max(2000, toast.notification.expireTimeout)
-                        : toast.critical ? 15000 : 6000
-                    running: !toast.hovered
-                    onTriggered: NotificationService.hideToast(toast.notification)
+                // Pauses while hovered so a toast is never pulled away mid-read.
+                NumberAnimation {
+                    id: countdown
+                    target: toast
+                    property: "remaining"
+                    from: 1
+                    to: 0
+                    duration: toast.timeout
+                    running: toast.timeout > 0
+                    paused: running && toast.hovered
+                    onFinished: toast.close()
                 }
             }
         }
