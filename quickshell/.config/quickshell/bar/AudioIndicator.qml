@@ -14,13 +14,14 @@ ModuleButton {
     Icon {
         text: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
         color: AudioService.muted ? Theme.warning : Theme.fg0
+        font.pixelSize: Theme.barIcon
     }
 
     FixedText {
         text: AudioService.muted ? "mute" : Math.round(AudioService.volume * 100) + "%"
         reserve: "100%"
-        color: AudioService.muted ? Theme.warning : Theme.fg0
-        font.pixelSize: Theme.body
+        color: AudioService.muted ? Theme.warning : Theme.grey2
+        font.pixelSize: Theme.barText
     }
 
     onClicked: function(mouse) {

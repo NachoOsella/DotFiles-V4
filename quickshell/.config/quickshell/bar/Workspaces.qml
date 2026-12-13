@@ -9,7 +9,7 @@ Item {
 
     readonly property int persistentCount: Quickshell.screens.length > 1 ? Settings.persistentWorkspacesDual : Settings.persistentWorkspaces
 
-    implicitWidth: workspaceRow.implicitWidth + 8
+    implicitWidth: workspaceRow.implicitWidth + 6
     implicitHeight: Settings.barHeight
 
     function workspaceById(workspaceId: int): var {
@@ -43,8 +43,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     color: pointer.pressed ? Theme.pressed
-                        : pointer.containsMouse ? Theme.hover
-                        : workspaceButton.focused ? Theme.bg2 : Theme.transparent
+                        : pointer.containsMouse ? Theme.hover : Theme.transparent
 
                     Behavior on color {
                         ColorAnimation { duration: Settings.animationFast; easing.type: Easing.OutCubic }
@@ -62,6 +61,10 @@ Item {
                         : workspaceButton.occupied ? Theme.grey1 : Theme.bg4
                     font.pixelSize: Theme.body
                     font.weight: workspaceButton.focused ? Font.Bold : Font.Normal
+
+                    Behavior on color {
+                        ColorAnimation { duration: Settings.animationNormal; easing.type: Easing.OutCubic }
+                    }
                 }
 
                 MouseArea {

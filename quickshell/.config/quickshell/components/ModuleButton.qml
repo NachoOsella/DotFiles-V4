@@ -7,6 +7,8 @@ Item {
     id: root
 
     default property alias contentData: content.data
+    // Items drawn over the whole module, outside the content row (progress lines, badges).
+    property alias overlayData: overlay.data
     property int horizontalPadding: 10
     property bool interactive: true
     property bool active: false
@@ -46,6 +48,11 @@ Item {
         id: content
         anchors.centerIn: parent
         spacing: 6
+    }
+
+    Item {
+        id: overlay
+        anchors.fill: parent
     }
 
     MouseArea {

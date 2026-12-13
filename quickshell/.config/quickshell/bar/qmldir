@@ -8,5 +8,6 @@ AudioIndicator 1.0 AudioIndicator.qml
 MemoryIndicator 1.0 MemoryIndicator.qml
 BatteryIndicator 1.0 BatteryIndicator.qml
 Tray 1.0 Tray.qml
+BarSeparator 1.0 BarSeparator.qml
 Clock 1.0 Clock.qml
 PowerButton 1.0 PowerButton.qml

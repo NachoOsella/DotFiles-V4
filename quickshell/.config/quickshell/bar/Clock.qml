@@ -20,14 +20,14 @@ ModuleButton {
     StyledText {
         text: Qt.formatDateTime(clock.date, "ddd d")
         color: Theme.grey1
-        font.pixelSize: Theme.body
+        font.pixelSize: Theme.barText
     }
 
     StyledText {
         text: Qt.formatDateTime(clock.date, "HH:mm")
         color: Theme.fg1
-        font.pixelSize: Theme.body
-        font.weight: Font.Bold
+        font.pixelSize: Theme.barText
+        font.weight: Font.DemiBold
     }
 
     // Unread notifications or Do Not Disturb.
@@ -35,7 +35,7 @@ ModuleButton {
         visible: NotificationService.doNotDisturb || NotificationService.count > 0
         text: NotificationService.doNotDisturb ? "󰂛" : "󰂚"
         color: NotificationService.doNotDisturb ? Theme.grey0 : Theme.accent
-        font.pixelSize: Theme.label
+        font.pixelSize: Theme.barIcon - 2
     }
 
     onClicked: function(mouse) {

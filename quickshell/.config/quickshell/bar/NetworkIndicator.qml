@@ -13,6 +13,7 @@ ModuleButton {
     Icon {
         text: NetworkService.wiredConnected ? "󰈀" : NetworkService.wifiIcon(NetworkService.signalStrength)
         color: NetworkService.connected ? Theme.fg0 : Theme.critical
+        font.pixelSize: Theme.barIcon
     }
 
     onClicked: function(mouse) {

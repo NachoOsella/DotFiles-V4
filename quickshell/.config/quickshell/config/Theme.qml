@@ -42,5 +42,8 @@ Singleton {
     readonly property int title: 18
     readonly property int display: 32
     readonly property int icon: 18
+    // Bar modules run a step smaller than popups so the 32px bar stays light.
+    readonly property int barText: 15
+    readonly property int barIcon: 16
     readonly property int iconLarge: 22
 }

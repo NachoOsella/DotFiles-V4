@@ -17,7 +17,7 @@ Item {
     Row {
         id: trayRow
         anchors.centerIn: parent
-        spacing: 8
+        spacing: 10
 
         Repeater {
             model: SystemTray.items
@@ -26,8 +26,8 @@ Item {
                 id: trayDelegate
 
                 required property var modelData
-                width: 18
-                height: 18
+                width: 16
+                height: 16
 
                 IconImage {
                     anchors.fill: parent

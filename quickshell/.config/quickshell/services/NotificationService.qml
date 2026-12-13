@@ -92,7 +92,10 @@ Singleton {
     }
 
     function attachedImage(notification: var): string {
-        const image = notification.image.toString();
+        let image = notification.image.toString();
+        // File paths sent as icons arrive through the icon provider, which cannot size large images.
+        if (image.startsWith("image://icon//"))
+            image = "file://" + image.slice("image://icon/".length);
         return image.length > 0 && image !== iconSource(notification) ? image : "";
     }
 

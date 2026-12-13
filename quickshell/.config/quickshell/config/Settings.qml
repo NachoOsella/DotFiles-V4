@@ -3,7 +3,7 @@ pragma Singleton
 import Quickshell
 
 Singleton {
-    readonly property int barHeight: 38
+    readonly property int barHeight: 32
     readonly property int mediaMaxWidth: 520
     readonly property int popupWidth: 440
     readonly property int popupMargin: 6

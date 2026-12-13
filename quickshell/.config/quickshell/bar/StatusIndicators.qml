@@ -22,6 +22,7 @@ Row {
         Icon {
             text: indicator.icon
             color: indicator.tint
+            font.pixelSize: Theme.barIcon
         }
     }
 
@@ -35,13 +36,14 @@ Row {
         Icon {
             text: "󰻃"
             color: Theme.critical
+            font.pixelSize: Theme.barIcon
         }
 
         FixedText {
             text: RecordingService.elapsedText
             reserve: "00:00"
             color: Theme.critical
-            font.pixelSize: Theme.body
+            font.pixelSize: Theme.barText
         }
     }
 

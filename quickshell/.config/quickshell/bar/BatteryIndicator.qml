@@ -18,13 +18,14 @@ ModuleButton {
     Icon {
         text: BatteryService.iconFor(BatteryService.percentage)
         color: root.stateColor
+        font.pixelSize: Theme.barIcon
     }
 
     FixedText {
         text: BatteryService.percentage + "%"
         reserve: "100%"
-        color: root.stateColor
-        font.pixelSize: Theme.body
+        color: BatteryService.percentage <= 30 && !BatteryService.charging ? root.stateColor : Theme.grey2
+        font.pixelSize: Theme.barText
     }
 
     onClicked: PopupManager.toggle("control", screenName)

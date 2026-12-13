@@ -14,6 +14,7 @@ ModuleButton {
     Icon {
         text: "\uf011"
         color: root.hovered || root.active ? Theme.critical : Theme.grey1
+        font.pixelSize: Theme.barIcon - 1
     }
 
     onClicked: PopupManager.toggle("power", screenName)

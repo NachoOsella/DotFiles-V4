@@ -74,12 +74,12 @@ PanelWindow {
 
         StatusIndicators { }
         Tray { barWindow: root }
-        Separator { vertical: true; height: parent.height }
+        BarSeparator { }
         NetworkIndicator { id: networkIndicator; screenName: root.screenName }
         AudioIndicator { id: audioIndicator; screenName: root.screenName }
         MemoryIndicator { id: memoryIndicator; memoryPopup: memoryPopup }
         BatteryIndicator { id: batteryIndicator; screenName: root.screenName }
-        Separator { vertical: true; height: parent.height }
+        BarSeparator { }
         Clock { id: clockIndicator; screenName: root.screenName }
         PowerButton { id: powerIndicator; screenName: root.screenName }
     }

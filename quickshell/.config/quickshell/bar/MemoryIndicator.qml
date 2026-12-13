@@ -21,13 +21,14 @@ ModuleButton {
     Icon {
         text: "\uefc5"
         color: Theme.warning
+        font.pixelSize: Theme.barIcon
     }
 
     FixedText {
         text: Math.round(SystemService.memoryPercentage * 100) + "%"
         reserve: "100%"
         color: Theme.warning
-        font.pixelSize: Theme.body
+        font.pixelSize: Theme.barText
     }
 
     onClicked: function(mouse) {
