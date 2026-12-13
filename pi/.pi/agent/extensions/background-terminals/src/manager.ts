@@ -467,66 +467,97 @@ const makeManager = Effect.gen(function* () {
     return spillDir ?? undefined;
   };
 
+  /** Session dir first; the temp root is a fallback when mkdir/chmod fails. */
+  const spillCandidates = (): string[] => {
+    const candidates: string[] = [];
+    const dir = resolveSpillDir();
+    if (dir) candidates.push(dir);
+    candidates.push(os.tmpdir());
+    return candidates;
+  };
+
   const makeSpill = (
     entry: () => Entry | undefined,
     id: string,
     stream: "stdout" | "stderr",
     resumeSource: () => void,
   ) => {
-    const dir = resolveSpillDir();
-    if (!dir) return undefined;
-    const spillPath = path.join(dir, `${id}.${stream}.log`);
-    try {
-      const file = fs.createWriteStream(spillPath, {
-        flags: "a",
-        mode: 0o600,
-      });
-      let broken = false;
-      let capped = false;
-      let writtenBytes = 0;
-      file.on("error", (error) => {
-        broken = true;
-        resumeSource();
-        const current = entry();
-        if (current) {
-          const buf =
-            stream === "stdout" ? current.stdoutBuf : current.stderrBuf;
-          buf.spillPath = undefined;
-          current.snapshot.errorText ??= bounded(
-            `Full-log spill to ${spillPath} failed: ${boundedError(error)}`,
-          );
-        }
-      });
-      return {
-        spillPath,
-        file,
-        write: (chunk: string) => {
-          // writableEnded guard: late 'data' after the settle flush must not
-          // error the ended stream (and falsely report the spill as broken).
-          if (broken || capped || file.writableEnded) return true;
-          const chunkBytes = Buffer.byteLength(chunk, "utf8");
-          if (writtenBytes + chunkBytes > MAX_SPILL_BYTES_PER_STREAM) {
-            capped = true;
-            const current = entry();
-            if (current) {
-              const buf =
-                stream === "stdout" ? current.stdoutBuf : current.stderrBuf;
-              buf.spillPath = undefined;
-              current.snapshot.errorText ??= bounded(
-                `${stream} full-log spill reached the ${MAX_SPILL_BYTES_PER_STREAM}-byte safety limit`,
-              );
-            }
-            return true;
+    for (const [index, dir] of spillCandidates().entries()) {
+      const spillPath =
+        index === 0
+          ? path.join(dir, `${id}.${stream}.log`)
+          : path.join(
+              dir,
+              `pi-bg-${process.pid}-${id}.${stream}.log`,
+            );
+      let fd: number;
+      try {
+        // Open eagerly: a silent process still needs a file the GUI can tail
+        // from the first frame, and createWriteStream alone is lazy.
+        fd = fs.openSync(spillPath, "a", 0o600);
+      } catch {
+        continue;
+      }
+      try {
+        const file = fs.createWriteStream(spillPath, {
+          fd,
+          flags: "a",
+          mode: 0o600,
+        });
+        let broken = false;
+        let capped = false;
+        let writtenBytes = 0;
+        file.on("error", (error) => {
+          broken = true;
+          resumeSource();
+          const current = entry();
+          if (current) {
+            const buf =
+              stream === "stdout" ? current.stdoutBuf : current.stderrBuf;
+            buf.spillPath = undefined;
+            current.snapshot.errorText ??= bounded(
+              `Full-log spill to ${spillPath} failed: ${boundedError(error)}`,
+            );
           }
-          writtenBytes += chunkBytes;
-          const accepted = file.write(chunk);
-          if (!accepted) file.once("drain", resumeSource);
-          return accepted;
-        },
-      };
-    } catch {
-      return undefined;
+        });
+        return {
+          spillPath,
+          file,
+          write: (chunk: string) => {
+            // writableEnded guard: late 'data' after the settle flush must not
+            // error the ended stream (and falsely report the spill as broken).
+            if (broken || capped || file.writableEnded) return true;
+            const chunkBytes = Buffer.byteLength(chunk, "utf8");
+            if (writtenBytes + chunkBytes > MAX_SPILL_BYTES_PER_STREAM) {
+              capped = true;
+              const current = entry();
+              if (current) {
+                const buf =
+                  stream === "stdout" ? current.stdoutBuf : current.stderrBuf;
+                buf.spillPath = undefined;
+                current.snapshot.errorText ??= bounded(
+                  `${stream} full-log spill reached the ${MAX_SPILL_BYTES_PER_STREAM}-byte safety limit`,
+                );
+              }
+              return true;
+            }
+            writtenBytes += chunkBytes;
+            const accepted = file.write(chunk);
+            if (!accepted) file.once("drain", resumeSource);
+            return accepted;
+          },
+        };
+      } catch {
+        // createWriteStream failed after the fd was opened: close it and try
+        // the next candidate.
+        try {
+          fs.closeSync(fd);
+        } catch {
+          // Already closed.
+        }
+      }
     }
+    return undefined;
   };
 
   const start = (options: StartOptions) =>

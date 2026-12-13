@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing. Must always apply.
+description: Cut AI tells from writing. Use when drafting, editing, or reviewing prose such as docs, READMEs, posts, or messages.
 ---
 
 # Unslop

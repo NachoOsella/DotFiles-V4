@@ -90,6 +90,26 @@ test('record restoration preserves terminal outcomes', () => {
     }
 })
 
+test('checkpoints keep a short outcome and task preview instead of copying transcripts', () => {
+    const text = 'Full transcript text. '.repeat(1000)
+    const child = {
+        ...record(AgentStatus.completed(text)),
+        task: text,
+        lastResult: text,
+    }
+    const snapshot = serializeAgentRecords([child], 'root-session')
+    const saved = snapshot.agents[0]
+    assert.ok(saved?.statusMessage)
+    assert.ok(saved.task)
+    assert.ok(saved.statusMessage.startsWith('Full transcript text.'))
+    assert.ok(saved.task.startsWith('Full transcript text.'))
+    assert.ok(saved.statusMessage.length < 2000)
+    assert.ok(saved.task.length < 2000)
+    assert.equal(saved.lastResult, undefined)
+    assert.equal(saved.sessionFile, child.sessionFile)
+    assert.deepEqual(saved.pendingCompletions, child.pendingCompletions)
+})
+
 test('record restoration rejects unrelated roots and tolerates unusable snapshots', () => {
     const snapshot = serializeAgentRecords([record()], 'root-session')
     assert.deepEqual(restoreAgentRecords(snapshot, 'other-root'), [])

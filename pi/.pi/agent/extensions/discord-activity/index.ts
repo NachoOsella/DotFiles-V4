@@ -19,7 +19,9 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent'
 import { Client } from '@xhayper/discord-rpc'
 import { Effect, Fiber, pipe, type Scope } from 'effect'
-import { basename } from 'node:path'
+import * as fs from 'node:fs'
+import * as os from 'node:os'
+import { basename, join } from 'node:path'
 import {
     DISCORD_ACTIVITY_CHANNEL,
     REFRESH_CHANNEL,
@@ -32,6 +34,66 @@ import {
 /** Shared Pi application ID used when no custom Discord application is set. */
 const DEFAULT_DISCORD_CLIENT_ID = '1520833162148712580'
 const DISCORD_CONNECT_TIMEOUT_MS = 5_000
+
+/**
+ * One Pi process at a time may own the Discord activity. Discord keeps one
+ * presence per account, so a second process that sets and later clears it
+ * erases the first process's activity.
+ */
+const LOCK_FILE = join(
+    os.tmpdir(),
+    `pi-discord-activity-${process.getuid?.() ?? 'user'}.lock`
+)
+
+function processAlive(pid: number): boolean {
+    if (!Number.isInteger(pid) || pid <= 0) return false
+    try {
+        process.kill(pid, 0)
+        return true
+    } catch (error) {
+        return (error as NodeJS.ErrnoException).code === 'EPERM'
+    }
+}
+
+function createLockFile(): boolean {
+    try {
+        const fd = fs.openSync(LOCK_FILE, 'wx', 0o600)
+        try {
+            fs.writeSync(fd, String(process.pid))
+        } finally {
+            fs.closeSync(fd)
+        }
+        return true
+    } catch {
+        return false
+    }
+}
+
+/** Returns false only when another live process holds the lock. */
+function acquireActivityLock(): boolean {
+    if (createLockFile()) return true
+    try {
+        const pid = Number.parseInt(fs.readFileSync(LOCK_FILE, 'utf8').trim(), 10)
+        if (Number.isInteger(pid) && pid !== process.pid && processAlive(pid)) {
+            return false
+        }
+        // The owner is gone: remove the stale file and retry once.
+        fs.unlinkSync(LOCK_FILE)
+    } catch {
+        return false
+    }
+    return createLockFile()
+}
+
+function releaseActivityLock(): void {
+    try {
+        const pid = Number.parseInt(fs.readFileSync(LOCK_FILE, 'utf8').trim(), 10)
+        if (pid !== process.pid) return
+        fs.unlinkSync(LOCK_FILE)
+    } catch {
+        // Another process cleaned it up or it never existed.
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -254,6 +316,14 @@ export default function (pi: ExtensionAPI) {
     let discordFiber: Fiber.Fiber<void, Error> | undefined
     let sessionGeneration = 0
     let activityActive = false
+    let lockHeld = false
+    const isPiDesk = process.env.PI_DESK === '1'
+
+    const releaseLock = () => {
+        if (!lockHeld) return
+        lockHeld = false
+        releaseActivityLock()
+    }
 
     const publishActivityState = (active: boolean) => {
         activityActive = active
@@ -270,18 +340,32 @@ export default function (pi: ExtensionAPI) {
 
         const fiber = discordFiber
         discordFiber = undefined
-        if (!fiber) return false
+        if (!fiber) {
+            releaseLock()
+            return false
+        }
 
         try {
             await Effect.runPromise(Fiber.interrupt(fiber))
         } catch {
             // Discord cleanup is best-effort because the process may already be gone.
+        } finally {
+            releaseLock()
         }
         return true
     }
 
-    const startDiscord = (cwd: string): boolean => {
-        if (discordFiber) return false
+    type StartResult = 'started' | 'already' | 'locked' | 'error'
+
+    const startDiscord = (cwd: string): StartResult => {
+        if (discordFiber) return 'already'
+
+        // Every process tries to own the lock. The TUI keeps its legacy
+        // behavior on contention (it starts anyway); the GUI refuses so two
+        // desk sessions never fight over one Discord presence.
+        const ownsLock = acquireActivityLock()
+        if (!ownsLock && isPiDesk) return 'locked'
+        lockHeld = ownsLock
 
         const clientId =
             process.env.DISCORD_CLIENT_ID?.trim() || DEFAULT_DISCORD_CLIENT_ID
@@ -296,6 +380,7 @@ export default function (pi: ExtensionAPI) {
             if (generation !== sessionGeneration) return
 
             discordFiber = undefined
+            releaseLock()
             publishActivityState(false)
         }
 
@@ -304,10 +389,10 @@ export default function (pi: ExtensionAPI) {
                 sessionEffect(clientId, project, onActivitySet, onUnavailable)
             )
             discordFiber = fiber
-            return true
+            return 'started'
         } catch (error) {
             onUnavailable(error)
-            return false
+            return 'error'
         }
     }
 
@@ -330,7 +415,13 @@ export default function (pi: ExtensionAPI) {
             const shouldEnable =
                 action === 'on' || (action === 'toggle' && !discordFiber)
             if (shouldEnable) {
-                startDiscord(ctx.cwd)
+                const result = startDiscord(ctx.cwd)
+                if (result === 'locked' && ctx.hasUI) {
+                    ctx.ui.notify(
+                        'Another Pi process owns Discord presence. Run /discord off there first.',
+                        'warning'
+                    )
+                }
                 return
             }
 
@@ -343,7 +434,10 @@ export default function (pi: ExtensionAPI) {
     // Discord is closed.
     pi.on('session_start', async (_event, ctx) => {
         if (ctx.mode === 'print') return
-        if (!discordFiber) return
+        if (!discordFiber) {
+            releaseLock()
+            return
+        }
         await stopDiscord()
     })
 

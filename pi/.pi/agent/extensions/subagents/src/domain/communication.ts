@@ -15,7 +15,7 @@ export type InterAgentMessageType = 'NEW_TASK' | 'MESSAGE' | 'FINAL_ANSWER'
 
 export type CommunicationKind = 'spawn' | 'message' | 'followup' | 'result'
 
-/** Transcript metadata for a terminal child result; never sent to the model. */
+/** Transcript metadata. Only the run sequence is also in the envelope header. */
 export interface FinalAnswerMeta {
     readonly role?: string
     readonly model: string
@@ -27,8 +27,10 @@ export interface FinalAnswerMeta {
     readonly truncated?: boolean
     /** Child transcript file retaining the full result. */
     readonly fullResultRef?: string
-    /** Task submission that produced this final answer. */
+    /** Most recent task in the run, kept for older readers. */
     readonly taskId?: string
+    /** All tasks associated with the native run. */
+    readonly taskIds?: readonly string[]
     /** Native run sequence correlated with the submission. */
     readonly runSequence?: number
 }
@@ -73,14 +75,14 @@ export class EmptyAgentMessageError extends Error {
 
 /**
  * Parse fork_turns exactly:
- * omitted/blank -> all, "all" -> full history, "none" -> fresh,
+ * omitted/blank -> fresh, "all" -> full history, "none" -> fresh,
  * "N" (N>0) -> last N turns, anything else -> validation failure.
  * "0" is invalid.
  */
 export function parseForkTurns(value: string | undefined): ForkTurns {
-    if (value === undefined) return { _tag: 'All' }
+    if (value === undefined) return { _tag: 'None' }
     const trimmed = value.trim()
-    if (trimmed === '') return { _tag: 'All' }
+    if (trimmed === '') return { _tag: 'None' }
     const lowered = trimmed.toLowerCase()
     if (lowered === 'all') return { _tag: 'All' }
     if (lowered === 'none') return { _tag: 'None' }
@@ -104,12 +106,16 @@ export function renderEnvelope(
     messageType: InterAgentMessageType,
     recipientName: string,
     sender: string,
-    payload: string
+    payload: string,
+    runSequence?: number
 ): string {
     return [
         `Message Type: ${messageType}`,
         `Task name: ${recipientName}`,
         `Sender: ${sender}`,
+        ...(messageType === 'FINAL_ANSWER' && runSequence !== undefined
+            ? [`Run sequence: ${runSequence}`]
+            : []),
         'Payload:',
         payload,
     ].join('\n')
@@ -216,6 +222,7 @@ export function renderCommunicationText(comm: InterAgentCommunication): string {
         comm.messageType,
         displayNameFor(comm.recipient),
         comm.author,
-        comm.payload
+        comm.payload,
+        comm.meta?.runSequence
     )
 }

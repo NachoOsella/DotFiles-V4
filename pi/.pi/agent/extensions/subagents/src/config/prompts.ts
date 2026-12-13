@@ -48,7 +48,7 @@ function contractGuidance(canSpawn: boolean): string {
         '- send_message queues context without starting a turn; followup_task starts or steers one.',
         delegation,
         '- Final message: RESULT (outcome), EVIDENCE (commands and files checked), CHANGES (paths), OPEN (blockers, unrun checks, open questions). Separate observations from inferences, say what you did not run, and state blockers instead of guessing.',
-        '- fork_turns: all (default) inherits active context, none starts fresh, and a positive N keeps the last N logical turns.',
+        '- fork_turns: none starts fresh by default, all inherits active context, and a positive N keeps the last N logical turns. A role can change the default.',
         '- All agents share the same filesystem and working directory. Edit only files your task owns, do not commit, push, check out, or rewrite history unless asked, and report collisions instead of working around them.',
     ].join('\n')
 }
@@ -86,11 +86,11 @@ export const COLLABORATION_TOOL_PROMPTS = {
     },
     wait_agent: {
         description:
-            'Wait until mail arrives for the caller or a direct child completes; it never returns child output.',
+            'Wait for mail or child activity. Select one direct child with target or one of its tasks with task_id; the wait returns status, not output.',
         promptSnippet:
             'Wait for agent activity with wait_agent, then read the delivered envelope from context.',
         promptGuidelines: [
-            'Use one long wait instead of polling, and reissue the wait after "Wait interrupted by new input."',
+            'Use wait_agent with a task_id or target instead of polling list_agents. Other mail or steering can end the wait; check the selected status before waiting again.',
         ],
     },
     interrupt_agent: {
@@ -161,7 +161,7 @@ function capabilityGuidance(
     )
     if (config.waitAgentEnabled) {
         lines.push(
-            '- wait_agent returns when mail arrives for you or a direct child completes a turn; it never returns payloads. Read the delivered envelope from context.'
+            '- wait_agent returns when mail arrives or a direct child settles. For targeted waits, match run_sequence to FINAL_ANSWER from that agent.'
         )
     }
     if (canSpawn) {

@@ -818,7 +818,7 @@ test('a completion queued during shutdown stays in the durable outbox', async ()
     }
 })
 
-test('a stale outbox retry does not follow a newer completion into the parent', async () => {
+test('a cold parent receives both pending results once when deliveries race', async () => {
     const openGateRef: { gate?: Deferred<void> } = {}
     const harness = createHarness({
         maxLoadedAgents: 4,
@@ -859,8 +859,7 @@ test('a stale outbox retry does not follow a newer completion into the parent', 
         const worker = harness.sessions.get('/root/parent/worker')!
         assert.equal(worker.runCalls, 1)
 
-        // Arm the gate so the cold-parent load stalls. The worker's newer
-        // delivery and the stale outbox retry then race on the same load.
+        // Stall the cold-parent load so the new delivery and older retry share it.
         openGateRef.gate = new Deferred<void>()
         worker.finishRun()
         await flushTimes(2)
@@ -869,21 +868,20 @@ test('a stale outbox retry does not follow a newer completion into the parent', 
         )
         await flushTimes(2)
         openGateRef.gate.resolve(undefined)
-        await withTimeout(retry, 'stale retry after the cold parent loads')
+        await withTimeout(retry, 'retry after the cold parent loads')
         await flushTimes(8)
 
         const parent = harness.sessions.get('/root/parent')!
         const answers = parent.customMessages
             .map((entry) => String(entry.message.content))
             .filter((content) => content.includes('FINAL_ANSWER'))
-        assert.equal(
-            answers.length,
-            1,
-            'the superseded outbox result was delivered next to the newer one'
-        )
-        assert.ok(
-            answers[0]?.includes('done'),
-            'the delivered result must be the newer run'
+        assert.equal(answers.length, 2)
+        assert.equal(answers.filter((text) => text.includes('first result')).length, 1)
+        assert.equal(answers.filter((text) => text.includes('done')).length, 1)
+        assert.deepEqual(
+            harness.coordinator.getRecordByPath('/root/parent/worker' as AgentPath)
+                ?.pendingCompletions,
+            []
         )
         parent.finishRun()
         await flushTimes(3)

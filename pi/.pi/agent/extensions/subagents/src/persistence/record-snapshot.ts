@@ -37,7 +37,7 @@ export function serializeAgentRecords(
                 thinkingLevel: record.thinkingLevel,
                 activeTools: record.activeTools ?? [],
                 status: record.status._tag,
-                statusMessage: terminalMessage(record.status),
+                statusMessage: checkpointPreview(terminalMessage(record.status)),
                 createdAt: record.createdAt,
                 lastActivityAt: record.lastActivityAt,
                 runSequence: record.runSequence ?? 0,
@@ -45,8 +45,7 @@ export function serializeAgentRecords(
                 pendingCompletions: record.pendingCompletions,
                 limitReached: record.limitReached,
                 blocked: record.blocked,
-                lastResult: record.lastResult,
-                task: record.task,
+                task: checkpointPreview(record.task),
                 usage: record.usage,
                 ...(archivedAtOf(record) !== undefined
                     ? { archivedAt: archivedAtOf(record) }
@@ -105,7 +104,11 @@ export function restoreAgentRecords(
         model: `${persisted.model.provider}/${persisted.model.id}`,
         thinkingLevel: persisted.thinkingLevel,
         activeTools: persisted.activeTools,
-        status: restoredStatus(persisted.status, persisted.statusMessage),
+        status: restoredStatus(
+            persisted.status,
+            persisted.statusMessage ??
+                (persisted.status === 'Completed' ? persisted.lastResult : undefined)
+        ),
         residency: 'unloaded',
         createdAt: persisted.createdAt,
         lastActivityAt: persisted.lastActivityAt,
@@ -114,7 +117,6 @@ export function restoreAgentRecords(
         pendingCompletions: persisted.pendingCompletions,
         limitReached: persisted.limitReached,
         blocked: persisted.blocked,
-        lastResult: persisted.lastResult,
         task: persisted.task,
         usage: persisted.usage,
         ...(persisted.archivedAt !== undefined
@@ -149,6 +151,17 @@ function archivedAtOf(record: AgentRecord): number | undefined {
     return typeof value === 'number' && Number.isFinite(value) && value >= 0
         ? value
         : undefined
+}
+
+const CHECKPOINT_PREVIEW_CHARS = 1200
+
+function checkpointPreview(value: string | undefined): string | undefined {
+    if (value === undefined || value.length <= CHECKPOINT_PREVIEW_CHARS)
+        return value
+    const prefix = value
+        .slice(0, CHECKPOINT_PREVIEW_CHARS - 1)
+        .replace(/[\ud800-\udbff]$/, '')
+    return `${prefix}…`
 }
 
 function terminalMessage(status: AgentStatus): string | undefined {

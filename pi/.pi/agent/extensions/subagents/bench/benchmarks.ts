@@ -40,7 +40,6 @@ function record(index: number): AgentRecord {
         activeTools: ['read', 'bash', 'edit'],
         runSequence: 3,
         lastDeliveredRunSequence: 2,
-        lastResult: longResult(),
         usage: {
             provider: 'test-provider',
             modelId: 'test-model',

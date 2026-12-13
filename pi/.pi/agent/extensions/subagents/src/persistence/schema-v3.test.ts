@@ -250,6 +250,7 @@ describe('pending completion correlation', () => {
     const meta = {
         model: 'test-provider/test-model',
         taskId: 'task-1',
+        taskIds: ['task-1', 'task-2'],
         runSequence: 7,
         fullResultRef: '/tmp/subagents/child.jsonl',
     }
@@ -262,7 +263,7 @@ describe('pending completion correlation', () => {
         meta,
     }
 
-    it('keeps taskId and runSequence through restore and V2 migration', () => {
+    it('keeps task IDs and run sequence through restore and V2 migration', () => {
         const snapshot = v3([agent({ pendingCompletions: [completion] })])
         assert.equal(isPersistedStateV3(snapshot), true)
         const restored = restoreAgentRecords(snapshot, 'root-session')
@@ -290,6 +291,7 @@ describe('pending completion correlation', () => {
                         meta: {
                             ...meta,
                             taskId: '',
+                            taskIds: ['task-2', 'task-2', ''],
                             runSequence: 1.5,
                         },
                     },
@@ -302,6 +304,7 @@ describe('pending completion correlation', () => {
         assert.equal(restoredMeta?.model, meta.model)
         assert.equal(restoredMeta?.fullResultRef, meta.fullResultRef)
         assert.equal(restoredMeta?.taskId, undefined)
+        assert.deepEqual(restoredMeta?.taskIds, ['task-2'])
         assert.equal(restoredMeta?.runSequence, undefined)
     })
 })

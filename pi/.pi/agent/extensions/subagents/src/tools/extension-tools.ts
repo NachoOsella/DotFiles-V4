@@ -5,6 +5,7 @@
  */
 
 import { Text } from '@earendil-works/pi-tui'
+import type { Static } from 'typebox'
 import type {
     AgentToolResult,
     Theme,
@@ -34,6 +35,9 @@ import {
     buildWaitAgentParams,
 } from './tool-specs.ts'
 import { COLLABORATION_TOOL_PROMPTS } from '../config/prompts.ts'
+
+type WaitAgentInput = Static<ReturnType<typeof buildWaitAgentParams>>
+type ListAgentsInput = Static<typeof ListAgentsParams>
 
 /** Namespace shared by the whole collaboration tool family. */
 const collaborationNamespace = {
@@ -198,22 +202,37 @@ export function buildToolHandlers() {
         async wait(
             manager: SubagentCoordinator,
             caller: AgentPath,
-            params: { timeout_ms?: number },
+            params: WaitAgentInput,
             signal?: AbortSignal
         ) {
             const result = await manager.wait({
                 caller,
+                target: params.target,
+                taskId: params.task_id,
                 timeoutMs: params.timeout_ms,
                 signal,
             })
+            const target = result.target
             return structuredResult({
                 message: result.message,
                 timed_out: result.timedOut,
-                // Keep JSON and structured content identical when a test double
-                // omits the additive field.
                 ...(result.wakeReason === undefined
                     ? {}
                     : { wake_reason: result.wakeReason }),
+                ...(target
+                    ? {
+                          target: {
+                              agent_name: target.path,
+                              agent_status: target.status,
+                              settled: target.settled,
+                              task_id: target.taskId,
+                              task_status: target.taskStatus,
+                              task_ids: target.taskIds,
+                              run_sequence: target.runSequence,
+                              result_ref: target.resultRef,
+                          },
+                      }
+                    : {}),
             })
         },
         async interrupt(
@@ -232,7 +251,7 @@ export function buildToolHandlers() {
         list(
             manager: SubagentCoordinator,
             caller: AgentPath,
-            params: { path_prefix?: string; include_archived?: boolean }
+            params: ListAgentsInput
         ) {
             const agents = manager.list(caller, params.path_prefix, {
                 includeArchived: params.include_archived === true,
@@ -264,7 +283,9 @@ export function buildToolHandlers() {
                                   task_id: agent.currentTask.id,
                                   kind: agent.currentTask.kind,
                                   status: agent.currentTask.status,
-                                  objective: agent.currentTask.objective,
+                                  ...(params.include_task_details
+                                      ? { objective: agent.currentTask.objective }
+                                      : {}),
                                   ...(agent.currentTask.runSequence ===
                                   undefined
                                       ? {}
@@ -385,7 +406,7 @@ export function buildToolDefinitions(
             params.reasoning_effort
                 ? `reasoning:${params.reasoning_effort}`
                 : '',
-            `fork:${params.fork_turns ?? 'all'}`,
+            params.fork_turns ? `fork:${params.fork_turns}` : '',
         ]
             .filter(Boolean)
             .join(' · ')
@@ -509,6 +530,15 @@ export function buildToolDefinitions(
                 note && note !== message
                     ? `${head}\n${theme.fg('dim', `  ${oneLine(note, 120)}`)}`
                     : head,
+                0,
+                0
+            )
+        }
+        if (details.wake_reason === 'target') {
+            const target = asRecord(details.target)
+            const status = target.task_status ?? target.agent_status
+            return new Text(
+                `${shortName(target.agent_name)} ${String(status ?? '')}`.trim(),
                 0,
                 0
             )
@@ -738,7 +768,7 @@ export function buildToolDefinitions(
             outputSchema: WaitAgentOutput,
             async execute(
                 _toolCallId: string,
-                params: { timeout_ms?: number },
+                params: WaitAgentInput,
                 signal: AbortSignal | undefined,
                 _onUpdate: undefined,
                 ctx: ToolContextLike
@@ -799,7 +829,7 @@ export function buildToolDefinitions(
             parameters: ListAgentsParams,
             async execute(
                 _toolCallId: string,
-                params: { path_prefix?: string },
+                params: ListAgentsInput,
                 _signal: AbortSignal | undefined,
                 _onUpdate: undefined,
                 ctx: ToolContextLike

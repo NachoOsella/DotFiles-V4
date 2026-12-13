@@ -22,12 +22,20 @@ import { plannedToolNames } from './src/tools/tool-specs.ts'
 import {
     findLatestState,
     SUBAGENTS_STATE_CUSTOM_TYPE,
+    SUBAGENTS_STATE_REQUEST_CHANNEL,
+    type SubagentStateRequest,
 } from './src/persistence/session-state.ts'
 import { assembleRootPrompt } from './src/config/prompts.ts'
 import {
+    BACKGROUND_TERMINAL_SETTLED_CHANNEL,
+    SUBAGENTS_DESK_CHANNEL,
     SUBAGENTS_INFO_CHANNEL,
+    SUBAGENT_ACTIVITY_CHANNEL,
     REFRESH_CHANNEL,
+    sanitizeSubagentActivityState,
+    sanitizeSubagentsDeskState,
 } from '../shared/dashboard-state.ts'
+import { toSubagentsDeskState } from './src/ui/desk-projection.ts'
 import type { AgentPath } from './src/domain/ids.ts'
 import type { ParentExecutionSnapshot } from './src/domain/parent-snapshot.ts'
 import type { SubagentLimitsSnapshot } from './src/domain/events.ts'
@@ -35,6 +43,37 @@ import type { SubagentLimitsSnapshot } from './src/domain/events.ts'
 export { loadSubagentsConfig } from './src/config/entry-config.ts'
 
 const ROOT_PATH = '/root' as AgentPath
+
+const DESK_AGENT_ACTIONS = [
+    'focus',
+    'interrupt',
+    'followup',
+    'message',
+    'archive',
+    'unarchive',
+] as const
+
+type DeskAgentAction = (typeof DESK_AGENT_ACTIONS)[number]
+
+function isDeskAgentAction(value: string): value is DeskAgentAction {
+    return (DESK_AGENT_ACTIONS as readonly string[]).includes(value)
+}
+
+interface DeskAgentArgs {
+    readonly action: DeskAgentAction
+    readonly target: string
+    readonly message: string
+}
+
+/** `/desk-agent <action> <path> [message]`; paths never contain spaces. */
+function parseDeskAgentArgs(args: string): DeskAgentArgs | undefined {
+    const match = /^(\S+)(?:\s+(\S+))?(?:\s+([\s\S]*))?$/.exec(args.trim())
+    if (!match) return undefined
+    const action = match[1]
+    const target = match[2]
+    if (!isDeskAgentAction(action) || target === undefined) return undefined
+    return { action, target, message: (match[3] ?? '').trim() }
+}
 
 /** Runtime budget state; the static configured limits live in the prompt. */
 function remainingLimitsLine(limits: SubagentLimitsSnapshot): string {
@@ -94,12 +133,12 @@ export default function subagentsExtension(pi: ExtensionAPI) {
     const checkpoints = new WeakMap<SubagentCoordinator, string>()
 
     const publishSubagentInfo = (manager: SubagentCoordinator): void => {
-        const running = manager
-            .list(ROOT_PATH)
-            .filter((agent) => agent.status === 'Running').length
-        const ctx = latestCtx
-        if (!ctx) return
-        const snapshot = manager.serialize(ctx.sessionManager.getSessionId())
+        const agents = manager.list(ROOT_PATH, undefined, {
+            includeArchived: true,
+        })
+        const running = agents.filter(
+            (agent) => agent.status === 'Running'
+        ).length
         const { cost, ...promptTokens } = manager.usageTotals()
         const limits = manager.limits()
         // Only a token budget has a meaningful remaining count. A deadline or
@@ -120,9 +159,32 @@ export default function subagentsExtension(pi: ExtensionAPI) {
             running,
             cost,
             promptTokens,
-            snapshot,
             ...(budget ? { limits: budget } : {}),
         })
+        pi.events.emit(
+            SUBAGENTS_DESK_CHANNEL,
+            sanitizeSubagentsDeskState(
+                toSubagentsDeskState(
+                    agents.map((listed) => ({
+                        listed,
+                        record: manager.getRecordByPath(listed.path),
+                    })),
+                ),
+            ),
+        )
+    }
+
+    /** Publish the focused agent's recent activity for the GUI detail pane. */
+    const publishActivity = (path: AgentPath): void => {
+        const manager = coordinator
+        if (!manager) return
+        pi.events.emit(
+            SUBAGENT_ACTIVITY_CHANNEL,
+            sanitizeSubagentActivityState({
+                path,
+                entries: [...manager.getActivity(path)],
+            }),
+        )
     }
 
     const rootSnapshot = (): ParentExecutionSnapshot => {
@@ -149,10 +211,21 @@ export default function subagentsExtension(pi: ExtensionAPI) {
         }
         if (!coordinator) {
             const currentGeneration = generation
+            const checkpointOwnedBranch = () => {
+                if (
+                    generation !== currentGeneration ||
+                    coordinator !== manager ||
+                    !latestCtx
+                ) {
+                    throw new Error('The checkpoint branch is detached.')
+                }
+                persistCheckpoint(manager, latestCtx)
+            }
             const manager: SubagentCoordinator = new SubagentCoordinator({
                 config,
                 getRootSnapshot: rootSnapshot,
                 deliveryReceipts: true,
+                checkpointArchive: checkpointOwnedBranch,
                 onLoaderDiagnostics: (diagnostics) => {
                     if (
                         latestCtx &&
@@ -219,16 +292,7 @@ export default function subagentsExtension(pi: ExtensionAPI) {
                     buildChildToolDefinitions(manager, caller),
             })
             coordinator = manager
-            manager.onDeliveryCheckpoint(() => {
-                if (
-                    generation !== currentGeneration ||
-                    coordinator !== manager ||
-                    !latestCtx
-                ) {
-                    throw new Error('The checkpoint branch is detached.')
-                }
-                persistCheckpoint(manager, latestCtx)
-            })
+            manager.onDeliveryCheckpoint(checkpointOwnedBranch)
             manager.onEvent((event) => {
                 if (
                     generation !== currentGeneration ||
@@ -241,8 +305,7 @@ export default function subagentsExtension(pi: ExtensionAPI) {
                     event._tag === 'UsageUpdated' ||
                     event._tag === 'LimitsChanged'
                 ) {
-                    // Usage refresh emits both usage and limit events; coalesce
-                    // them so one capture does not serialize the graph twice.
+                    // Usage capture can also change limits. Publish both once.
                     if (!publishScheduled) {
                         publishScheduled = true
                         queueMicrotask(() => {
@@ -332,6 +395,132 @@ export default function subagentsExtension(pi: ExtensionAPI) {
         },
     })
 
+    if (process.env.PI_DESK === '1') {
+        pi.registerCommand('desk-agent', {
+            description:
+                'GUI host command for subagents: focus, interrupt, followup, message, archive, unarchive',
+            getArgumentCompletions: (prefix) => {
+                const text = prefix
+                if (!text.includes(' ')) {
+                    const actions = DESK_AGENT_ACTIONS.filter((action) =>
+                        action.startsWith(text)
+                    ).map((action) => ({ value: action, label: action }))
+                    return actions.length > 0 ? actions : null
+                }
+                const space = text.indexOf(' ')
+                const action = text.slice(0, space)
+                if (!isDeskAgentAction(action)) return null
+                const rest = text.slice(space + 1)
+                if (rest.includes(' ')) return null
+                const manager = coordinator
+                if (!manager) return null
+                const items = manager
+                    .list(ROOT_PATH)
+                    .map((agent) => agent.path as string)
+                    .filter((path) => path.startsWith(rest))
+                    .map((path) => ({
+                        value: `${action} ${path}`,
+                        label: path,
+                    }))
+                return items.length > 0 ? items : null
+            },
+            handler: async (args, ctx) => {
+                const parsed = parseDeskAgentArgs(args)
+                if (!parsed) {
+                    reportDiagnostic(
+                        ctx,
+                        'Usage: /desk-agent focus|interrupt|followup|message|archive|unarchive <path> [message]',
+                        new Error('invalid action or agent path')
+                    )
+                    return
+                }
+                const { action, target, message } = parsed
+                if (
+                    (action === 'followup' || action === 'message') &&
+                    message.length === 0
+                ) {
+                    reportDiagnostic(
+                        ctx,
+                        `Usage: /desk-agent ${action} <path> <message>`,
+                        new Error('a message is required')
+                    )
+                    return
+                }
+                if (
+                    action !== 'followup' &&
+                    action !== 'message' &&
+                    message.length > 0
+                ) {
+                    reportDiagnostic(
+                        ctx,
+                        'Usage',
+                        new Error(`${action} takes only an agent path`)
+                    )
+                    return
+                }
+                try {
+                    const manager = getCoordinator()
+                    if (action === 'focus') {
+                        const record = manager.resolve(ROOT_PATH, target)
+                        publishActivity(record.path)
+                        return
+                    }
+                    if (action === 'interrupt') {
+                        const status = await manager.interrupt({
+                            caller: ROOT_PATH,
+                            target,
+                        })
+                        publishSubagentInfo(manager)
+                        if (ctx.hasUI) {
+                            ctx.ui.notify(
+                                `Interrupted ${target} (${status._tag}).`,
+                                'info'
+                            )
+                        }
+                        return
+                    }
+                    if (action === 'followup') {
+                        await manager.followup({
+                            caller: ROOT_PATH,
+                            target,
+                            message,
+                        })
+                        publishSubagentInfo(manager)
+                        if (ctx.hasUI) {
+                            ctx.ui.notify(`Follow-up queued for ${target}.`, 'info')
+                        }
+                        return
+                    }
+                    if (action === 'message') {
+                        await manager.sendMessage({
+                            caller: ROOT_PATH,
+                            target,
+                            message,
+                        })
+                        publishSubagentInfo(manager)
+                        if (ctx.hasUI) {
+                            ctx.ui.notify(`Message sent to ${target}.`, 'info')
+                        }
+                        return
+                    }
+                    const result =
+                        action === 'archive'
+                            ? await manager.archive(ROOT_PATH, target)
+                            : await manager.unarchive(ROOT_PATH, target)
+                    publishSubagentInfo(manager)
+                    if (ctx.hasUI) {
+                        ctx.ui.notify(
+                            `${result.path} ${result.archived ? 'archived' : 'restored'}.`,
+                            'info'
+                        )
+                    }
+                } catch (error) {
+                    reportDiagnostic(ctx, `Cannot ${action} agent`, error)
+                }
+            },
+        })
+    }
+
     pi.registerShortcut('alt+a', {
         description: 'Inspect subagents',
         handler: async (ctx) => {
@@ -342,6 +531,32 @@ export default function subagentsExtension(pi: ExtensionAPI) {
     const stopRefresh = pi.events.on(REFRESH_CHANNEL, () => {
         if (coordinator && latestCtx) publishSubagentInfo(coordinator)
     })
+    const stopStateRequests = pi.events.on(
+        SUBAGENTS_STATE_REQUEST_CHANNEL,
+        (value) => {
+            const request = value as Partial<SubagentStateRequest> | undefined
+            if (
+                !coordinator ||
+                !latestCtx ||
+                retiring ||
+                request?.rootSessionId !==
+                    latestCtx.sessionManager.getSessionId() ||
+                typeof request.respond !== 'function'
+            ) {
+                return
+            }
+            request.respond(coordinator.serialize(request.rootSessionId))
+        }
+    )
+
+    // A finished background terminal steers its result into this session; a
+    // blocked wait_agent would hold it back until timeout, so end the wait.
+    const stopTerminalSettled = pi.events.on(
+        BACKGROUND_TERMINAL_SETTLED_CHANNEL,
+        () => {
+            if (coordinator && !retiring) coordinator.notifySteer(ROOT_PATH)
+        }
+    )
 
     pi.on('session_start', async (_event, ctx) => {
         latestCtx = ctx
@@ -431,6 +646,8 @@ export default function subagentsExtension(pi: ExtensionAPI) {
 
     pi.on('session_shutdown', async (_event, ctx) => {
         stopRefresh()
+        stopStateRequests()
+        stopTerminalSettled()
         try {
             await retireCoordinator(ctx)
         } catch (error) {
@@ -438,6 +655,10 @@ export default function subagentsExtension(pi: ExtensionAPI) {
         } finally {
             latestCtx = undefined
             pi.events.emit(SUBAGENTS_INFO_CHANNEL, { running: 0 })
+            pi.events.emit(SUBAGENTS_DESK_CHANNEL, {
+                running: 0,
+                agents: [],
+            })
         }
     })
 
@@ -449,8 +670,14 @@ export default function subagentsExtension(pi: ExtensionAPI) {
         const { persistedAt: _persistedAt, ...state } = snapshot
         const fingerprint = JSON.stringify(state)
         if (checkpoints.get(manager) === fingerprint) return
-        pi.appendEntry(SUBAGENTS_STATE_CUSTOM_TYPE, snapshot)
-        checkpoints.set(manager, fingerprint)
+        try {
+            pi.appendEntry(SUBAGENTS_STATE_CUSTOM_TYPE, snapshot)
+            checkpoints.set(manager, fingerprint)
+        } catch (error) {
+            // The host may have updated its in-memory branch before writing.
+            checkpoints.delete(manager)
+            throw error
+        }
     }
 
     function persistSafely(): void {

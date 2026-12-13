@@ -1,11 +1,11 @@
-import { StringEnum, Type } from "@earendil-works/pi-ai";
+import type { JsonValue } from "@earendil-works/pi-ai";
+import { Type, type Static } from "typebox";
 import {
   defineTool,
   type ExtensionAPI,
   type ExtensionContext,
   type Theme,
 } from "@earendil-works/pi-coding-agent";
-import type { JsonValue, Static } from "@earendil-works/pi-ai";
 import { Text } from "@earendil-works/pi-tui";
 import {
   assertSupportedStandaloneCombination,
@@ -164,6 +164,13 @@ function buildToolDescription(config: ResolvedConfig): string {
   return `${toolName}: search the web using the configured ChatGPT subscription.`;
 }
 
+function stringEnum<Values extends string[]>(
+  values: readonly [...Values],
+  options?: { description: string },
+) {
+  return Type.Enum(values, { type: "string", ...options });
+}
+
 function buildSearchParametersSchema(config: ResolvedConfig) {
   return Type.Object({
     queries: Type.Array(Type.String({ minLength: 1 }), {
@@ -172,12 +179,12 @@ function buildSearchParametersSchema(config: ResolvedConfig) {
       description: `One or more search queries to run in parallel (max ${config.batchSize}).`,
     }),
     search_context_size: Type.Optional(
-      StringEnum(["low", "medium", "high"] as const, {
+      stringEnum(["low", "medium", "high"], {
         description: "Amount of web context to retrieve. Defaults to medium.",
       }),
     ),
     freshness: Type.Optional(
-      StringEnum(["cached", "indexed", "live"] as const, {
+      stringEnum(["cached", "indexed", "live"], {
         description:
           "Use 'live' for time-sensitive queries; 'indexed' for OpenAI-indexed web access; 'cached' for stable topics. Defaults to live.",
       }),
@@ -187,13 +194,13 @@ function buildSearchParametersSchema(config: ResolvedConfig) {
 
 const StandaloneParametersSchema = Type.Object({
   search_context_size: Type.Optional(
-    StringEnum(["medium", "high"] as const, {
+    stringEnum(["medium", "high"], {
       description:
         'Amount of web context to retrieve. Defaults to medium. Standalone mode disables "low".',
     }),
   ),
   freshness: Type.Optional(
-    StringEnum(["cached", "indexed", "live"] as const, {
+    stringEnum(["cached", "indexed", "live"], {
       description:
         "Use 'live' for time-sensitive queries; 'indexed' for OpenAI-indexed web access; 'cached' for stable topics. Defaults to live.",
     }),
@@ -235,7 +242,7 @@ const StandaloneParametersSchema = Type.Object({
     Type.Array(
       Type.Object({
         ticker: Type.String({ minLength: 1 }),
-        type: StringEnum(["equity", "fund", "crypto", "index"] as const),
+        type: stringEnum(["equity", "fund", "crypto", "index"]),
         market: Type.Optional(Type.String()),
       }),
       { maxItems: 1, description: "Look up one stock/ETF/crypto/index price." },
@@ -254,8 +261,8 @@ const StandaloneParametersSchema = Type.Object({
   sports: Type.Optional(
     Type.Array(
       Type.Object({
-        fn: StringEnum(["schedule", "standings"] as const),
-        league: StringEnum([
+        fn: stringEnum(["schedule", "standings"]),
+        league: stringEnum([
           "nba",
           "wnba",
           "nfl",
@@ -265,7 +272,7 @@ const StandaloneParametersSchema = Type.Object({
           "ncaamb",
           "ncaawb",
           "ipl",
-        ] as const),
+        ]),
         team: Type.Optional(Type.String()),
         opponent: Type.Optional(Type.String()),
         date_from: Type.Optional(Type.String()),

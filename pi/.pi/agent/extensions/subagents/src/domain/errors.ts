@@ -22,18 +22,22 @@ export class AgentAlreadyExistsError extends Error {
 
 export class AgentCapacityReachedError extends Error {
     readonly _tag = 'AgentCapacityReached'
-    readonly code = 'agent_capacity_reached'
+    readonly code: 'execution_capacity_reached' | 'agent_capacity_reached'
     readonly limit: number
     readonly active: number
-    readonly guidance =
-        'Wait for a running agent to finish or reuse an existing agent with followup_task instead of spawning another identity.'
-    constructor(limit: number, active: number) {
-        super(
-            `[${'agent_capacity_reached'}] Agent spawn rejected: ${active}/${limit} active slots in use. ${'Wait for a running agent to finish or reuse an existing agent with followup_task instead of spawning another identity.'}`
-        )
+    readonly guidance: string
+    constructor(kind: 'execution' | 'identity', limit: number, active: number) {
+        const code = kind === 'execution' ? 'execution_capacity_reached' : 'agent_capacity_reached'
+        const slots = kind === 'execution' ? 'active slots' : 'agent identities'
+        const guidance = kind === 'execution'
+            ? 'Wait for a running agent to finish before starting another run.'
+            : 'Reuse an existing agent with followup_task or archive a settled agent.'
+        super(`[${code}] ${active}/${limit} ${slots} in use. ${guidance}`)
         this.name = 'AgentCapacityReachedError'
+        this.code = code
         this.limit = limit
         this.active = active
+        this.guidance = guidance
     }
 }
 

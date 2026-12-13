@@ -2,6 +2,9 @@ export const MODEL_INFO_CHANNEL = "dashboard:model-info";
 export const GIT_INFO_CHANNEL = "dashboard:git-info";
 export const DISCORD_ACTIVITY_CHANNEL = "dashboard:discord-activity";
 export const SUBAGENTS_INFO_CHANNEL = "dashboard:subagents";
+export const SUBAGENTS_DESK_CHANNEL = "dashboard:subagents-desk";
+export const SUBAGENT_ACTIVITY_CHANNEL = "dashboard:subagent-activity";
+export const GOAL_CHANNEL = "dashboard:goal";
 export const REFRESH_CHANNEL = "dashboard:refresh";
 
 export interface ModelInfoState {
@@ -70,8 +73,6 @@ export interface SubagentInfoState {
   cost?: number;
   /** Cumulative child prompt-token buckets, excluding the parent. */
   promptTokens?: PromptTokens;
-  /** Plain current snapshot; consumers validate it before use. */
-  snapshot?: unknown;
   /** Shared tree limit state; absent when no limits are configured. */
   limits?: SubagentLimitState;
 }
@@ -267,6 +268,10 @@ function sanitizeSubagentLimits(
 // with no listener (plain TUI) an emit is a no-op, so TUI behavior is unchanged.
 
 export const BACKGROUND_TERMINALS_CHANNEL = "dashboard:background-terminals";
+/** Emitted once per settled terminal whose result is steered to the model, so
+ * blocking waits (subagents' wait_agent) can return and let it through. */
+export const BACKGROUND_TERMINAL_SETTLED_CHANNEL =
+  "background-terminals:settled";
 export const FAST_MODE_CHANNEL = "dashboard:fast-mode";
 
 export interface BackgroundTerminalStreamInfo {
@@ -338,4 +343,300 @@ export function isBackgroundTerminalsState(
 
 export function isFastModeState(value: unknown): value is FastModeState {
   return isRecord(value) && typeof value.active === "boolean";
+}
+
+// ---------------------------------------------------------------------------
+// Compact GUI projections. The full subagent snapshot is an internal
+// persistence shape; the desk tab and the goal chip consume these small,
+// stable payloads instead. Producers sanitize before emitting; pi-desk also
+// applies per-channel bounds before forwarding.
+
+export const MAX_DESK_AGENTS = 200;
+export const MAX_DESK_ACTIVITY_ENTRIES = 500;
+const MAX_ACTIVITY_SUMMARY = 1000;
+const MAX_GOAL_OBJECTIVE = 400;
+const MAX_STATUS_MESSAGE = 200;
+const MAX_TASK_PREVIEW = 300;
+
+const ANSI_OSC = /\u001b\][^\u0007]*(?:\u0007|\u001b\\)/g;
+const ANSI_CSI = /\u001b\[[0-?]*[ -/]*[@-~]/g;
+const ANSI_ESCAPE = /\u001b[@-_]/g;
+const CONTROL_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
+
+/** One-line display text: no terminal escapes or control characters. */
+export function sanitizeDashboardText(
+  value: string,
+  maxLength: number,
+): string {
+  const clean = value
+    .replace(ANSI_OSC, "")
+    .replace(ANSI_CSI, "")
+    .replace(ANSI_ESCAPE, "")
+    .replace(CONTROL_CHARS, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const limit = Math.max(1, maxLength);
+  if (clean.length <= limit) return clean;
+  // Count code points so truncation never leaves half a surrogate pair.
+  let end = 0;
+  let count = 0;
+  for (const char of clean) {
+    if (count === limit - 1) break;
+    end += char.length;
+    count += 1;
+  }
+  return `${clean.slice(0, end)}…`;
+}
+
+export interface SubagentUsageProjection {
+  input: number;
+  output: number;
+  cost: number;
+}
+
+export interface SubagentDeskAgent {
+  path: string;
+  parentPath: string | null;
+  role?: string;
+  model: string;
+  thinkingLevel?: string;
+  status: string;
+  statusMessage?: string;
+  task?: string;
+  running: boolean;
+  waiting: boolean;
+  createdAt: number;
+  lastActivityAt: number;
+  usage?: SubagentUsageProjection;
+  sessionFile?: string;
+  /** Archived agents only appear in the desk projection, so hosts can restore them. */
+  archived?: boolean;
+}
+
+export interface SubagentsDeskState {
+  /** Convenience count; hosts may also derive it from `agents`. */
+  running?: number;
+  agents: SubagentDeskAgent[];
+}
+
+export interface SubagentActivityEntry {
+  id: number;
+  at: number;
+  kind: string;
+  summary: string;
+  live?: boolean;
+  toolCallId?: string;
+  nested?: boolean;
+}
+
+export interface SubagentActivityState {
+  path: string;
+  entries: SubagentActivityEntry[];
+}
+
+export interface GoalState {
+  active: boolean;
+  goalId: string;
+  objective: string;
+  status: string;
+  budgetTokens: number | null;
+  tokensUsed: number;
+  remainingTokens: number | null;
+  turns: number;
+  continuationCount: number;
+  activeMs: number;
+  pauseReason?: string;
+  pauseDetail?: string;
+  blockReason?: string;
+}
+
+export function emptySubagentsDeskState(): SubagentsDeskState {
+  return { running: 0, agents: [] };
+}
+
+function isUsageProjection(value: unknown): value is SubagentUsageProjection {
+  return (
+    isRecord(value) &&
+    typeof value.input === "number" &&
+    typeof value.output === "number" &&
+    typeof value.cost === "number"
+  );
+}
+
+function isOptionalString(value: unknown): boolean {
+  return value === undefined || typeof value === "string";
+}
+
+export function isSubagentDeskAgent(
+  value: unknown,
+): value is SubagentDeskAgent {
+  return (
+    isRecord(value) &&
+    typeof value.path === "string" &&
+    (value.parentPath === null || typeof value.parentPath === "string") &&
+    typeof value.model === "string" &&
+    typeof value.status === "string" &&
+    typeof value.running === "boolean" &&
+    typeof value.waiting === "boolean" &&
+    typeof value.createdAt === "number" &&
+    typeof value.lastActivityAt === "number" &&
+    isOptionalString(value.role) &&
+    isOptionalString(value.thinkingLevel) &&
+    isOptionalString(value.statusMessage) &&
+    isOptionalString(value.task) &&
+    isOptionalString(value.sessionFile) &&
+    (value.archived === undefined || typeof value.archived === "boolean") &&
+    (value.usage === undefined || isUsageProjection(value.usage))
+  );
+}
+
+export function isSubagentsDeskState(
+  value: unknown,
+): value is SubagentsDeskState {
+  return (
+    isRecord(value) &&
+    (value.running === undefined || typeof value.running === "number") &&
+    Array.isArray(value.agents) &&
+    value.agents.every(isSubagentDeskAgent)
+  );
+}
+
+function isActivityEntry(value: unknown): value is SubagentActivityEntry {
+  return (
+    isRecord(value) &&
+    typeof value.id === "number" &&
+    typeof value.at === "number" &&
+    typeof value.kind === "string" &&
+    typeof value.summary === "string" &&
+    (value.live === undefined || typeof value.live === "boolean") &&
+    isOptionalString(value.toolCallId) &&
+    (value.nested === undefined || typeof value.nested === "boolean")
+  );
+}
+
+export function isSubagentActivityState(
+  value: unknown,
+): value is SubagentActivityState {
+  return (
+    isRecord(value) &&
+    typeof value.path === "string" &&
+    Array.isArray(value.entries) &&
+    value.entries.every(isActivityEntry)
+  );
+}
+
+function isNullableFinite(value: unknown): boolean {
+  return value === null || typeof value === "number";
+}
+
+export function isGoalState(value: unknown): value is GoalState {
+  return (
+    isRecord(value) &&
+    typeof value.active === "boolean" &&
+    typeof value.goalId === "string" &&
+    typeof value.objective === "string" &&
+    typeof value.status === "string" &&
+    isNullableFinite(value.budgetTokens) &&
+    typeof value.tokensUsed === "number" &&
+    isNullableFinite(value.remainingTokens) &&
+    typeof value.turns === "number" &&
+    typeof value.continuationCount === "number" &&
+    typeof value.activeMs === "number" &&
+    isOptionalString(value.pauseReason) &&
+    isOptionalString(value.pauseDetail) &&
+    isOptionalString(value.blockReason)
+  );
+}
+
+function nonNegative(value: number): number {
+  return Math.max(0, finiteOr(value, 0));
+}
+
+function nonNegativeInt(value: number): number {
+  return Math.max(0, Math.floor(finiteOr(value, 0)));
+}
+
+function sanitizeDeskAgent(value: SubagentDeskAgent): SubagentDeskAgent {
+  const statusMessage = value.statusMessage
+    ? sanitizeDashboardText(value.statusMessage, MAX_STATUS_MESSAGE)
+    : "";
+  const task = value.task
+    ? sanitizeDashboardText(value.task, MAX_TASK_PREVIEW)
+    : "";
+  return {
+    ...value,
+    ...(statusMessage ? { statusMessage } : { statusMessage: undefined }),
+    ...(task ? { task } : { task: undefined }),
+    createdAt: nonNegativeInt(value.createdAt),
+    lastActivityAt: nonNegativeInt(value.lastActivityAt),
+    ...(value.usage
+      ? {
+          usage: {
+            input: nonNegativeInt(value.usage.input),
+            output: nonNegativeInt(value.usage.output),
+            cost: nonNegative(value.usage.cost),
+          },
+        }
+      : {}),
+  };
+}
+
+export function sanitizeSubagentsDeskState(
+  value: SubagentsDeskState,
+): SubagentsDeskState {
+  const agents = value.agents.slice(0, MAX_DESK_AGENTS).map(sanitizeDeskAgent);
+  return {
+    running: nonNegativeInt(
+      value.running !== undefined && isFiniteNumber(value.running)
+        ? value.running
+        : agents.filter((agent) => agent.running).length,
+    ),
+    agents,
+  };
+}
+
+export function sanitizeSubagentActivityState(
+  value: SubagentActivityState,
+): SubagentActivityState {
+  return {
+    path: value.path,
+    entries: value.entries
+      .slice(0, MAX_DESK_ACTIVITY_ENTRIES)
+      .map((entry) => ({
+        ...entry,
+        id: nonNegativeInt(entry.id),
+        at: nonNegativeInt(entry.at),
+        summary: sanitizeDashboardText(entry.summary, MAX_ACTIVITY_SUMMARY),
+      }))
+      .filter((entry) => entry.summary.length > 0),
+  };
+}
+
+export function sanitizeGoalState(value: GoalState): GoalState {
+  const pauseReason = value.pauseReason
+    ? sanitizeDashboardText(value.pauseReason, 40)
+    : "";
+  const pauseDetail = value.pauseDetail
+    ? sanitizeDashboardText(value.pauseDetail, MAX_STATUS_MESSAGE)
+    : "";
+  const blockReason = value.blockReason
+    ? sanitizeDashboardText(value.blockReason, MAX_STATUS_MESSAGE)
+    : "";
+  return {
+    ...value,
+    objective: sanitizeDashboardText(value.objective, MAX_GOAL_OBJECTIVE),
+    budgetTokens:
+      value.budgetTokens === null ? null : nonNegativeInt(value.budgetTokens),
+    tokensUsed: nonNegativeInt(value.tokensUsed),
+    remainingTokens:
+      value.remainingTokens === null
+        ? null
+        : nonNegativeInt(value.remainingTokens),
+    turns: nonNegativeInt(value.turns),
+    continuationCount: nonNegativeInt(value.continuationCount),
+    activeMs: nonNegativeInt(value.activeMs),
+    ...(pauseReason ? { pauseReason } : { pauseReason: undefined }),
+    ...(pauseDetail ? { pauseDetail } : { pauseDetail: undefined }),
+    ...(blockReason ? { blockReason } : { blockReason: undefined }),
+  };
 }

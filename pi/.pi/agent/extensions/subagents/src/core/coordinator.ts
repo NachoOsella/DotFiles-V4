@@ -73,7 +73,7 @@ import {
     SessionFactory,
     type SubagentSessionFactory,
 } from './session-factory.ts'
-import { WaitHub } from './wait-hub.ts'
+import { WaitCancelledError, WaitHub } from './wait-hub.ts'
 import { resolveLimits, TokenBudget, type ResolvedLimits } from './limits.ts'
 import {
     clampWaitTimeout,
@@ -165,12 +165,24 @@ export interface SpawnResult {
     readonly taskId: string
 }
 
-export type WaitWakeReason = 'mailbox' | 'steer' | 'timeout'
+export type WaitWakeReason = 'mailbox' | 'steer' | 'timeout' | 'target'
+
+export interface WaitTargetStatus {
+    readonly path: AgentPath
+    readonly status: AgentRecord['status']['_tag']
+    readonly settled: boolean
+    readonly taskId?: string
+    readonly taskStatus?: AgentTask['status']
+    readonly taskIds?: readonly string[]
+    readonly runSequence?: number
+    readonly resultRef?: string
+}
 
 export interface WaitResult {
     readonly message: string
     readonly timedOut: boolean
     readonly wakeReason: WaitWakeReason
+    readonly target?: WaitTargetStatus
 }
 
 export interface AgentTurnPreview {
@@ -193,6 +205,8 @@ export interface SubagentCoordinatorOptions {
     readonly deliveryReceipts?: boolean
     /** Child resource-loader warnings and extension errors. */
     readonly onLoaderDiagnostics?: (diagnostics: readonly string[]) => void
+    /** Persist archive changes on the owning branch before reporting success. */
+    readonly checkpointArchive?: () => void
     /** Test seam for deterministic run deadlines. */
     readonly setTimer?: (callback: () => void, timeoutMs: number) => TimerHandle
     readonly clearTimer?: (handle: TimerHandle) => void
@@ -890,8 +904,7 @@ export class SubagentCoordinator {
         }
         const record = this.getRecordByPath(path)
         if (!record) throw new AgentNotFoundError(path as string)
-        let archivedAt!: number
-        await this.mutex(record.id).runExclusive(async () => {
+        return this.mutex(record.id).runExclusive(async () => {
             const current = this.getRecordByPath(path)
             if (!current) throw new AgentNotFoundError(path as string)
             if (current.archivedAt !== undefined) {
@@ -942,34 +955,28 @@ export class SubagentCoordinator {
                     `agent_archived: an undelivered completion still names ${path}. Retry delivery before archiving.`
                 )
             }
-            archivedAt = Date.now()
-            this.setRecord(current.id, (previous) => ({
-                ...previous,
-                archivedAt,
-            }))
-            this.markTasksArchived(current.path, archivedAt)
-        })
-        const pendingLoad = this.loading.get(record.id)
-        if (pendingLoad) await pendingLoad.catch(() => undefined)
-        const lease = this.leaseExistingRuntime(record.id)
-        if (lease) {
-            try {
-                await lease.runtime.dispose().catch(() => undefined)
-                this.runtimes.delete(record.id)
-                this.setRecord(record.id, (previous) => ({
-                    ...previous,
-                    residency: 'unloaded',
-                }))
-                this.emit({
-                    _tag: 'ResidencyChanged',
-                    agentId: record.id,
-                    residency: 'unloaded',
-                })
-            } finally {
-                lease.release()
+            const archivedAt = Date.now()
+            this.setArchivedAt(current, archivedAt)
+            const lease = this.leaseExistingRuntime(record.id)
+            if (lease) {
+                try {
+                    await lease.runtime.dispose().catch(() => undefined)
+                    this.runtimes.delete(record.id)
+                    this.setRecord(record.id, (previous) => ({
+                        ...previous,
+                        residency: 'unloaded',
+                    }))
+                    this.emit({
+                        _tag: 'ResidencyChanged',
+                        agentId: record.id,
+                        residency: 'unloaded',
+                    })
+                } finally {
+                    lease.release()
+                }
             }
-        }
-        return { path, archived: true, archivedAt }
+            return { path, archived: true, archivedAt }
+        })
     }
 
     private hasTrackedRun(id: AgentId): boolean {
@@ -1014,16 +1021,35 @@ export class SubagentCoordinator {
                     `agent_archived: ${path} is not archived.`
                 )
             }
-            this.setRecord(current.id, (previous) => ({
-                ...previous,
-                archivedAt: undefined,
-            }))
+            this.assertIdentityCapacity()
+            this.setArchivedAt(current, undefined)
         })
         return { path, archived: false }
     }
 
+    private setArchivedAt(
+        record: AgentRecord,
+        archivedAt: number | undefined
+    ): void {
+        const path = record.path as string
+        const tasks = this.taskHistory.get(path)
+        this.setRecord(record.id, (previous) => ({ ...previous, archivedAt }))
+        if (archivedAt !== undefined) {
+            this.markTasksArchived(record.path, archivedAt)
+        }
+        try {
+            this.options.checkpointArchive?.()
+        } catch (error) {
+            this.records.set(record.id, record)
+            if (tasks) this.taskHistory.set(path, tasks)
+            throw error
+        }
+    }
+
     async wait(args: {
         caller: AgentPath
+        target?: string
+        taskId?: string
         timeoutMs?: number
         signal?: AbortSignal
     }): Promise<WaitResult> {
@@ -1031,25 +1057,101 @@ export class SubagentCoordinator {
         if (!caller) throw new AgentNotFoundError(args.caller as string)
         const clamped = clampWaitTimeout(this.options.config, args.timeoutMs)
         if (clamped.rejected) throw new Error(clamped.rejected)
+        if (args.signal?.aborted) throw new WaitCancelledError()
+        const readTarget = this.waitSelection(
+            caller.path,
+            args.target,
+            args.taskId
+        )
+        const initial = readTarget?.()
+        if (initial?.settled) {
+            return {
+                message: withNote(WAIT_COMPLETED, clamped.note),
+                timedOut: false,
+                wakeReason: 'target',
+                target: initial,
+            }
+        }
+
+        // Other mail and steering still wake the caller so Pi can ingest queued
+        // input. The selected state distinguishes unrelated activity.
         const outcome = await this.waitHub.wait(
             caller.path as string,
             clamped.effectiveMs,
             args.signal
         )
-        if (outcome.timedOut) {
-            return {
-                message: withNote(WAIT_TIMED_OUT, clamped.note),
-                timedOut: true,
-                wakeReason: 'timeout',
+        const target = readTarget?.()
+        const wakeReason = outcome.timedOut
+            ? 'timeout'
+            : outcome.kind === 'mailbox' && target?.settled
+              ? 'target'
+              : outcome.kind
+        const message = outcome.timedOut
+            ? WAIT_TIMED_OUT
+            : outcome.kind === 'steer'
+              ? WAIT_INTERRUPTED
+              : WAIT_COMPLETED
+        return {
+            message: withNote(message, clamped.note),
+            timedOut: outcome.timedOut,
+            wakeReason,
+            ...(target ? { target } : {}),
+        }
+    }
+
+    private waitSelection(
+        caller: AgentPath,
+        target: string | undefined,
+        taskId: string | undefined
+    ): (() => WaitTargetStatus) | undefined {
+        if (taskId !== undefined) {
+            if (target !== undefined) {
+                throw new Error('Pass only one of target and task_id.')
+            }
+            for (const [path, tasks] of this.taskHistory) {
+                if (!tasks.some((task) => task.id === taskId)) continue
+                target = path
+                break
+            }
+            if (target === undefined) {
+                throw new Error(`Task not found: "${taskId}".`)
             }
         }
-        return {
-            message: withNote(
-                outcome.kind === 'steer' ? WAIT_INTERRUPTED : WAIT_COMPLETED,
-                clamped.note
-            ),
-            timedOut: false,
-            wakeReason: outcome.kind,
+        if (target === undefined) return undefined
+        const child = this.resolve(caller, target)
+        if (child.parentPath !== caller) {
+            throw new Error(
+                'wait_agent can only select a direct child or one of its tasks.'
+            )
+        }
+        return () => {
+            const record = this.records.get(child.id)
+            if (!record) throw new AgentNotFoundError(child.path)
+            const task = taskId === undefined
+                ? undefined
+                : this.taskHistory.get(child.path)?.find(
+                      (entry) => entry.id === taskId
+                  )
+            if (taskId !== undefined && !task) {
+                throw new Error(`Task not found: "${taskId}".`)
+            }
+            const settled = task
+                ? task.status !== 'active'
+                : isTerminalStatus(record.status) || record.residency === 'unloaded'
+            const runSequence = task ? task.runSequence : record.runSequence
+            const taskIds = this.taskIdsForRun(record.path, runSequence)
+            const resultRef = settled
+                ? (task ? task.resultRef : record.sessionFile)
+                : undefined
+            return {
+                path: record.path,
+                status: record.status._tag,
+                settled,
+                ...(task ? { taskId: task.id, taskStatus: task.status } : {}),
+                ...(taskIds.length > 0 ? { taskIds } : {}),
+                ...(runSequence !== undefined ? { runSequence } : {}),
+                ...(resultRef !== undefined ? { resultRef } : {}),
+            }
         }
     }
 
@@ -1148,10 +1250,24 @@ export class SubagentCoordinator {
             state,
             this.options.rootSessionId()
         )) {
-            if (!this.pathIndex.has(persisted.agentPath)) continue
+            const record = this.getRecordByPath(persisted.agentPath as AgentPath)
+            if (!record) continue
             const tasks = this.taskHistory.get(persisted.agentPath) ?? []
             if (tasks.some((task) => task.id === persisted.id)) continue
-            tasks.push({ ...persisted } as AgentTask)
+            const task = { ...persisted } as AgentTask
+            // A restored task has no native run to finish it.
+            tasks.push(
+                task.status === 'active' && record.residency === 'unloaded'
+                    ? {
+                          ...task,
+                          status: record.archivedAt === undefined
+                              ? 'failed'
+                              : 'archived',
+                          completedAt: task.completedAt ?? record.lastActivityAt,
+                          resultRef: task.resultRef ?? record.sessionFile,
+                      }
+                    : task
+            )
             this.taskHistory.set(persisted.agentPath, tasks)
             restoredTaskPaths.add(persisted.agentPath)
         }
@@ -1583,10 +1699,6 @@ export class SubagentCoordinator {
                 this.setRecord(id, (previous) => ({
                     ...previous,
                     status,
-                    lastResult:
-                        status._tag === 'Completed'
-                            ? (status.message ?? undefined)
-                            : undefined,
                     activeTools: runtime.session.getActiveToolNames(),
                     thinkingLevel: runtime.session.thinkingLevel,
                 }))
@@ -1616,6 +1728,9 @@ export class SubagentCoordinator {
             }
             this.notifyResidencyChange()
             this.scheduleCompletionDrain()
+            if (!this.deliveryDetached && record.parentPath) {
+                this.waitHub.notifyMailbox(record.parentPath)
+            }
             this.emit({
                 _tag: 'ActivityCompleted',
                 agentId: id,
@@ -1738,11 +1853,6 @@ export class SubagentCoordinator {
         sequence: number,
         status: AgentRecord['status']
     ): Promise<void> {
-        if (
-            record.lastDeliveredRunSequence !== undefined &&
-            record.lastDeliveredRunSequence >= sequence
-        )
-            return
         // Usage, start time, and transcript reference land on the stored record
         // during settlement, so read the current one instead of the snapshot.
         const current = this.records.get(record.id) ?? record
@@ -1752,7 +1862,7 @@ export class SubagentCoordinator {
             sessionId: current.sessionId,
         })
         if (formatted === null || !record.parentPath) return
-        const task = this.taskForRun(record.path, sequence)
+        const taskIds = this.taskIdsForRun(record.path, sequence)
         const existing = (current.pendingCompletions ?? []).find(
             (pending) => pending.runSequence === sequence
         )
@@ -1767,7 +1877,7 @@ export class SubagentCoordinator {
                 payload: formatted.payload,
                 triggerTurn: true,
                 meta: {
-                    ...completionMeta(current, status, task),
+                    ...completionMeta(current, status, sequence, taskIds),
                     ...(formatted.truncated ? { truncated: true } : {}),
                     ...(formatted.fullResultRef
                         ? { fullResultRef: formatted.fullResultRef }
@@ -1808,17 +1918,11 @@ export class SubagentCoordinator {
         communication: InterAgentCommunication,
         retry = false
     ): Promise<void> {
-        const current = this.records.get(childId)
-        if (!current) return
-        if ((current.lastDeliveredRunSequence ?? -1) >= sequence) {
-            await this.acknowledgeCompletion(
-                childId,
-                sequence,
-                communication.id
-            )
-            return
-        }
-        const key = `${childId}:${sequence}`
+        if (
+            this.deliveryDetached ||
+            !this.hasPendingCompletion(childId, communication.id)
+        ) return
+        const key = communication.id
         const pending = this.completionDeliveries.get(key)
         if (pending) return await pending
         const delivery = this.trackDeliveryOperation(
@@ -1838,10 +1942,6 @@ export class SubagentCoordinator {
         communication: InterAgentCommunication,
         retry: boolean
     ): Promise<void> {
-        if (!this.receiptsEnabled) {
-            await this.sendCompletionLegacy(childId, sequence, communication)
-            return
-        }
         const parent = this.getRecordByPath(communication.recipient)
         if (!parent) throw new AgentNotFoundError(communication.recipient)
         this.assertNotArchived(parent)
@@ -1853,105 +1953,88 @@ export class SubagentCoordinator {
                 ? undefined
                 : await this.leaseRuntime(parent.id)
         try {
-            const endpoint =
-                parent.path === ROOT_PATH
-                    ? this.options.rootEndpoint
-                    : parentLease!.runtime.endpoint!
-            const observed = await this.probeEndpoint(
-                endpoint,
-                communication.id
-            )
-            if (observed === 'accepted') {
-                await this.acknowledgeCompletion(
-                    childId,
-                    sequence,
+            const runtime = parentLease?.runtime
+            const endpoint = runtime
+                ? runtime.endpoint!
+                : this.options.rootEndpoint
+            const receipt = this.receiptsEnabled
+                ? {
+                      childId,
+                      sequence,
+                      communicationId: communication.id,
+                      recipient: parent.path,
+                  }
+                : undefined
+
+            if (receipt) {
+                const observed = await this.probeEndpoint(
+                    endpoint,
                     communication.id
                 )
-                return
-            }
-            if (observed === 'unknown') return
-            if (this.outstandingDispatches.has(communication.id)) return
-            if (this.deliveryDetached) return
-
-            if (retry) {
-                try {
-                    await this.checkpointDelivery(
-                        'dispatch-retry',
-                        childId,
-                        parent.path,
-                        sequence,
-                        communication.id
-                    )
-                } catch {
+                if (observed === 'accepted') {
+                    await this.acknowledgeCompletion(childId, communication.id)
                     return
+                }
+                if (observed === 'unknown') return
+                if (this.outstandingDispatches.has(communication.id)) return
+                if (this.deliveryDetached) return
+                if (retry) {
+                    try {
+                        await this.checkpointDelivery(
+                            'dispatch-retry',
+                            childId,
+                            parent.path,
+                            sequence,
+                            communication.id
+                        )
+                    } catch {
+                        return
+                    }
                 }
             }
 
-            if (parent.path === ROOT_PATH) {
-                this.markOutstanding(
-                    childId,
-                    sequence,
-                    communication.id,
-                    parent.path
-                )
+            const canDispatch = () =>
+                !this.deliveryDetached &&
+                this.hasPendingCompletion(childId, communication.id)
+            if (!canDispatch()) return
+
+            const steer = async () => {
+                if (receipt) {
+                    this.markOutstanding(
+                        childId,
+                        sequence,
+                        communication.id,
+                        parent.path
+                    )
+                }
                 try {
-                    // Root send is fire-and-forget by contract. This await only
-                    // observes synchronous callback invocation, never insertion.
                     await endpoint.send(communication, {
                         triggerTurn: true,
                         delivery: 'steer',
                     })
                 } catch (error) {
-                    this.failOutstanding(communication.id)
+                    if (receipt) this.failOutstanding(communication.id)
                     throw error
                 }
+            }
+
+            if (!runtime) {
+                await steer()
             } else {
-                const runtime = parentLease!.runtime
                 await this.mutex(parent.id).runExclusive(async () => {
-                    if (this.deliveryDetached) return
+                    if (!canDispatch()) return
                     const parentNow = this.records.get(parent.id)
                     if (!parentNow) return
                     this.assertNotArchived(parentNow)
-                    const current = this.records.get(childId)
-                    if (
-                        !current ||
-                        (current.lastDeliveredRunSequence ?? -1) >= sequence
-                    ) {
-                        if (current) {
-                            await this.acknowledgeCompletion(
-                                childId,
-                                sequence,
-                                communication.id
-                            )
-                        }
-                        return
-                    }
-                    const receipt = {
-                        childId,
-                        sequence,
-                        communicationId: communication.id,
-                        recipient: parent.path,
-                    }
                     if (runtime.session.isStreaming) {
-                        this.markOutstanding(
-                            childId,
-                            sequence,
-                            communication.id,
-                            parent.path
-                        )
-                        try {
-                            await runtime.endpoint!.send(communication, {
-                                triggerTurn: true,
-                                delivery: 'steer',
-                            })
-                        } catch (error) {
-                            this.failOutstanding(communication.id)
-                            throw error
-                        }
+                        await steer()
                     } else {
-                        // Completion delivery bypasses token/request admission
-                        // by design: results must still reach a parent after the
-                        // shared budget is exhausted.
+                        if (!receipt && runtime.currentRun) {
+                            await runtime.currentRun
+                        }
+                        if (!canDispatch()) return
+                        // Completion delivery bypasses token admission but still
+                        // acquires an execution permit for an idle parent.
                         await this.startRun(
                             parent.id,
                             communication,
@@ -1962,104 +2045,46 @@ export class SubagentCoordinator {
                 })
             }
 
-            const after = await this.probeEndpoint(endpoint, communication.id)
-            if (after === 'accepted') {
-                await this.acknowledgeCompletion(
-                    childId,
-                    sequence,
-                    communication.id
-                )
+            if (
+                !receipt ||
+                (await this.probeEndpoint(endpoint, communication.id)) === 'accepted'
+            ) {
+                await this.acknowledgeCompletion(childId, communication.id)
             }
         } finally {
             parentLease?.release()
         }
-        this.waitHub.notifyMailbox(parent.path as string)
+        if (retry && !this.deliveryDetached) this.waitHub.notifyMailbox(parent.path)
     }
 
-    private async sendCompletionLegacy(
-        childId: AgentId,
-        sequence: number,
-        communication: InterAgentCommunication
-    ): Promise<void> {
-        const parent = this.getRecordByPath(communication.recipient)
-        if (!parent) throw new AgentNotFoundError(communication.recipient)
-        if (parent.path === ROOT_PATH) {
-            await this.options.rootEndpoint.send(communication, {
-                triggerTurn: true,
-                delivery: 'steer',
-            })
-            await this.acknowledgeCompletion(
-                childId,
-                sequence,
-                communication.id
-            )
-        } else {
-            const lease = await this.leaseRuntime(parent.id)
-            try {
-                const runtime = lease.runtime
-                await this.mutex(parent.id).runExclusive(async () => {
-                    const current = this.records.get(childId)
-                    if (
-                        !current ||
-                        (current.lastDeliveredRunSequence ?? -1) >= sequence
-                    ) {
-                        if (current) {
-                            await this.acknowledgeCompletion(
-                                childId,
-                                sequence,
-                                communication.id
-                            )
-                        }
-                        return
-                    }
-                    if (runtime.session.isStreaming) {
-                        await runtime.endpoint!.send(communication, {
-                            triggerTurn: true,
-                            delivery: 'steer',
-                        })
-                    } else {
-                        if (runtime.currentRun) await runtime.currentRun
-                        await this.startRun(parent.id, communication)
-                    }
-                    await this.acknowledgeCompletion(
-                        childId,
-                        sequence,
-                        communication.id
-                    )
-                })
-            } finally {
-                lease.release()
-            }
-        }
-        this.waitHub.notifyMailbox(parent.path as string)
+    private hasPendingCompletion(childId: AgentId, id: string): boolean {
+        return (
+            this.records.get(childId)?.pendingCompletions?.some(
+                (pending) => pending.communicationId === id
+            ) ?? false
+        )
     }
 
     private async acknowledgeCompletion(
         childId: AgentId,
-        sequence: number,
-        communicationId?: string
-    ): Promise<boolean> {
-        if (this.deliveryDetached) return false
-        return await this.ackMutex(childId).runExclusive(async () => {
+        communicationId: string
+    ): Promise<void> {
+        if (this.deliveryDetached) return
+        await this.ackMutex(childId).runExclusive(async () => {
+            if (this.deliveryDetached) return
             const previous = this.records.get(childId)
-            if (!previous) return false
-            const previousSequence = previous.lastDeliveredRunSequence
-            const previousPending = previous.pendingCompletions
-            const acknowledged = Math.max(previousSequence ?? 0, sequence)
-            const removedPending = (previousPending ?? []).filter(
-                (pending) => pending.runSequence <= acknowledged
+            const removed = previous?.pendingCompletions?.find(
+                (pending) => pending.communicationId === communicationId
             )
-            const id =
-                communicationId ??
-                removedPending.find(
-                    (pending) => pending.runSequence === sequence
-                )?.communicationId ??
-                ''
+            if (!previous || !removed) return
             this.setRecord(childId, (record) => ({
                 ...record,
-                lastDeliveredRunSequence: acknowledged,
+                lastDeliveredRunSequence: Math.max(
+                    previous.lastDeliveredRunSequence ?? 0,
+                    removed.runSequence
+                ),
                 pendingCompletions: (record.pendingCompletions ?? []).filter(
-                    (pending) => pending.runSequence > acknowledged
+                    (pending) => pending.communicationId !== communicationId
                 ),
             }))
             if (this.receiptsEnabled) {
@@ -2067,52 +2092,32 @@ export class SubagentCoordinator {
                     await this.checkpointDelivery(
                         'receipt-accepted',
                         childId,
-                        previous.parentPath ?? ROOT_PATH,
-                        sequence,
-                        id
+                        removed.recipient,
+                        removed.runSequence,
+                        communicationId
                     )
                 } catch {
-                    // A newer run may have queued another completion while the
-                    // checkpoint was awaiting. Restore only what this ack
-                    // removed and preserve concurrent intents.
+                    // Other runs may have queued results during the checkpoint.
                     this.setRecord(childId, (record) => {
-                        const current = record.pendingCompletions ?? []
-                        const sequences = new Set(
-                            current.map((pending) => pending.runSequence)
-                        )
-                        const ids = new Set(
-                            current.map((pending) => pending.communicationId)
-                        )
-                        const restored = [...current]
-                        for (const pending of removedPending) {
-                            if (
-                                sequences.has(pending.runSequence) ||
-                                ids.has(pending.communicationId)
-                            ) {
-                                continue
-                            }
-                            restored.push(pending)
-                            sequences.add(pending.runSequence)
-                            ids.add(pending.communicationId)
-                        }
-                        restored.sort(
-                            (left, right) =>
-                                left.runSequence - right.runSequence
-                        )
+                        const pending = record.pendingCompletions ?? []
                         return {
                             ...record,
                             lastDeliveredRunSequence:
-                                record.lastDeliveredRunSequence === acknowledged
-                                    ? previousSequence
-                                    : record.lastDeliveredRunSequence,
-                            pendingCompletions: restored,
+                                previous.lastDeliveredRunSequence,
+                            pendingCompletions: pending.some(
+                                (item) => item.runSequence === removed.runSequence
+                            )
+                                ? pending
+                                : [...pending, removed].sort(
+                                      (left, right) =>
+                                          left.runSequence - right.runSequence
+                                  ),
                         }
                     })
-                    return false
+                    return
                 }
             }
-            if (id) this.clearOutstanding(id)
-            return true
+            this.clearOutstanding(communicationId)
         })
     }
 
@@ -2218,7 +2223,8 @@ export class SubagentCoordinator {
                 await this.deliverCompletion(
                     childId,
                     item.runSequence,
-                    pendingCommunication(item)
+                    pendingCommunication(item),
+                    true
                 )
             } catch {
                 // Keep the durable outbox entry for the next load or root start.
@@ -2355,13 +2361,14 @@ export class SubagentCoordinator {
         }
     }
 
-    private taskForRun(
+    private taskIdsForRun(
         path: AgentPath,
-        runSequence: number
-    ): AgentTask | undefined {
-        return (this.taskHistory.get(path as string) ?? []).find(
-            (task) => task.runSequence === runSequence
-        )
+        runSequence: number | undefined
+    ): string[] {
+        if (runSequence === undefined) return []
+        return (this.taskHistory.get(path) ?? [])
+            .filter((task) => task.runSequence === runSequence)
+            .map((task) => task.id)
     }
 
     private hasUndeliveredCompletion(recipient: AgentPath): boolean {
@@ -2419,7 +2426,6 @@ export class SubagentCoordinator {
                 if (observed === 'accepted') {
                     await this.acknowledgeCompletion(
                         childId,
-                        item.runSequence,
                         item.communicationId
                     )
                     continue
@@ -2783,12 +2789,17 @@ export class SubagentCoordinator {
         if (this.childDepth(childPath) > this.maxDepth()) {
             throw new AgentSpawnFailedError('Agent depth limit reached.')
         }
+        this.assertIdentityCapacity()
+    }
+
+    private assertIdentityCapacity(): void {
         const childCount = [...this.records.values()].filter(
             (record) =>
                 record.path !== ROOT_PATH && record.archivedAt === undefined
         ).length
         if (childCount >= this.options.config.maxAgents) {
             throw new AgentCapacityReachedError(
+                'identity',
                 this.options.config.maxAgents,
                 childCount
             )
@@ -2967,7 +2978,8 @@ function pendingCommunication(
 function completionMeta(
     record: AgentRecord,
     status: AgentRecord['status'],
-    task?: AgentTask
+    runSequence: number,
+    taskIds: readonly string[]
 ): FinalAnswerMeta {
     const usage = record.usage
     const tokens = usage
@@ -2982,10 +2994,8 @@ function completionMeta(
         ...(tokens > 0 ? { tokens } : {}),
         ...(usage && usage.cost > 0 ? { cost: usage.cost } : {}),
         ...(status._tag === 'Errored' ? { failed: true } : {}),
-        ...(task ? { taskId: task.id } : {}),
-        ...(task?.runSequence !== undefined
-            ? { runSequence: task.runSequence }
-            : {}),
+        ...(taskIds.length > 0 ? { taskId: taskIds[0], taskIds } : {}),
+        runSequence,
     }
 }
 

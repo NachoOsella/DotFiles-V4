@@ -8,17 +8,17 @@ Pi adaptation informed by `openai/codex@a592c38c16cdd7623dacc9168926ebccedfb67d3
 (see `CODEX_SOURCE_MANIFEST.md` and `docs/CODEX_PARITY.md`). The revision is a
 behavioral reference, not a complete parity claim. Not an OpenAI product.
 
-Requires Pi 1.4 or later in the 1.x series. Older hosts start custom-message
-turns without preparing the child's system instructions. The extension disables
-itself with a diagnostic on unsupported hosts.
+Use the latest stable Pi release. The minimum is Pi 1.4: older hosts start
+custom-message turns without preparing the child's system instructions, so the
+extension disables itself with a diagnostic.
 
 ## Use
 
 ```text
-spawn_agent(task_name="check_tests", message="Run the focused suite.", agent_type="reviewer", fork_turns="all")
+spawn_agent(task_name="check_tests", message="Run the focused suite.")
 send_message(target="/root/check_tests", message="Still working.")
 followup_task(target="/root/check_tests", message="Also check Windows.")
-wait_agent(timeout_ms=60000)   # synchronizes only; returns no child output
+wait_agent(target="/root/check_tests", timeout_ms=60000)
 interrupt_agent(target="/root/check_tests")
 list_agents(path_prefix="/root")
 ```
@@ -30,8 +30,9 @@ successful results produce an explicit outcome. Truncated results reference the
 full child transcript when one is available.
 
 Final-answer delivery persists an outbox intent before dispatch and acknowledges
-insertion only after finding its communication ID in the recipient transcript.
-Dispatch is not proof that a model read or processed the result. Retries require
+insertion only after finding that communication ID in the recipient transcript.
+Confirming one result never clears a different result. Dispatch is not proof
+that a model read or processed the result. Retries require
 a known-absent envelope and a safe native idle boundary. This is not an
 exactly-once delivery guarantee.
 
@@ -61,9 +62,15 @@ const child = await tools.spawn_agent({
 text(child.task_name)
 ```
 
-`wait_agent` follows the caller's abort signal. Escape, a cancelled tool call,
-or a codemode deadline ends the wait immediately; it never interrupts the child
-that is still running. `interrupt_agent` remains the way to stop one.
+Pass `target` or `task_id` to `wait_agent` to check a direct child or its task.
+A settled target returns immediately. Other mail or steering may wake a pending
+wait; check `target.settled` to see whether the selected work ended. A settled
+task can return `result_ref` for its transcript and `task_ids` for the
+submissions that share its run. It never copies the result text. Omit both
+selectors to wait for any activity.
+
+Escape, a cancelled tool call, or a codemode deadline ends the wait without
+interrupting the child. Use `interrupt_agent` to stop the child itself.
 
 Turns started by child extensions, such as background-terminal notifications,
 are also tracked and report their outcome to the parent. If execution capacity
@@ -121,7 +128,8 @@ or supplied as JSON through `SUBAGENTS_CONFIG` / `SUBAGENTS_CONFIG_PATH`.
 Configured `roles` are exposed as `agent_type` choices in the spawn schema. A
 role may also choose spawn context with `context: { mode: "inherit" | "none" |
 "lastN", turns: N }`. An explicit `fork_turns` argument always wins, then the
-role policy, then the full-history default.
+role policy, then `none`. Use `all` or the role's `inherit` mode to opt in to
+full history. Starting fresh still loads tools and project instructions.
 Explicit JSON and files accept either the raw extension configuration or an
 object containing `subagents`. Malformed JSON, unreadable explicit files, and
 invalid integer overrides disable the extension with a diagnostic rather than
@@ -131,8 +139,9 @@ silently enabling defaults. `SUBAGENTS_DISABLED=1` takes precedence.
 
 Each `spawn_agent` and `followup_task` creates a task record with a bounded
 objective, its submitting agent, the run it started, and a result reference.
-`spawn_agent` and `followup_task` return `task_id`; a completed result carries
-the matching `taskId` and `runSequence` in its metadata.
+`spawn_agent` and `followup_task` return `task_id`. A follow-up can join a
+running turn, so several tasks can share one result. Match the `run_sequence`
+from the task wait to the run sequence in that agent's `FINAL_ANSWER`.
 
 Archive a settled agent to free an identity slot without losing its record,
 usage, or transcript:
@@ -145,7 +154,12 @@ usage, or transcript:
 Archived agents stay hidden from `list_agents` unless `include_archived` is set,
 reject message, follow-up, interrupt, and load with `agent_archived`, and never
 release their path for a different identity. Archival is refused while a run is
-still settling or a completion is undelivered.
+still settling or a completion is undelivered. Both commands checkpoint the
+change before reporting success. Unarchiving requires a free identity slot.
+
+Execution and identity limits are separate. For `execution_capacity_reached`,
+wait for a running agent. For `agent_capacity_reached`, reuse or archive an
+existing agent.
 
 ## Recovery and inspection
 
@@ -156,7 +170,9 @@ guidance. There is no silent fallback to another role, model, or new session.
 
 `list_agents` separates `has_pending_mail` (an undelivered completion in the
 outbox) from `has_pending_activity` (unobserved activity since the last wait).
-`wait_agent` adds `wake_reason` of `mailbox`, `steer`, or `timeout`.
+Use `include_task_details: true` if you need task objectives in the listing.
+`wait_agent` returns `wake_reason` of `target`, `mailbox`, `steer`, or `timeout`.
+A wake does not imply that a particular result was inserted or read.
 
 ## Branch ownership and shutdown
 
@@ -192,8 +208,11 @@ saved-data contract.
 
 Snapshot schema `version: 3` is written under `subagents-v3-state`. Version 2
 checkpoints are still read and migrated in memory, then rewritten as version 3;
-unknown versions are rejected rather than guessed. Existing session files are
-not deleted. Old settings aliases are ignored; use `maxConcurrentExecutions`,
+unknown versions are rejected rather than guessed. New checkpoints keep short
+outcome and task previews. Full results stay in the child transcripts. The
+extension does not rewrite earlier checkpoints.
+
+Old settings aliases are ignored. Use `maxConcurrentExecutions`,
 `maxLoadedAgents`, and `wait.{minTimeoutMs,defaultTimeoutMs,maxTimeoutMs}` under
 `settings.json.subagents`.
 
@@ -218,7 +237,15 @@ npm run check:extensions
 npm run test:subagents
 ```
 
-The extension-local `npm test` runs `src/*/*.test.ts`.
+Refresh the shared SDK packages after updating Pi so the tests use its current
+release:
+
+```bash
+npm update @earendil-works/pi-ai @earendil-works/pi-coding-agent @earendil-works/pi-tui
+```
+
+The workspace follows the `latest` tag for these packages. The extension-local
+`npm test` runs `src/*/*.test.ts`.
 
 Docs: `docs/PI_API_BINDINGS.md`, `docs/ARCHITECTURE.md`,
 `docs/CODEX_PARITY.md`, `docs/HARNESS_REVIEW.md`,

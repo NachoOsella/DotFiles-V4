@@ -3,6 +3,12 @@
  * `node --test --experimental-strip-types`.
  */
 
+import {
+    SUBAGENTS_DESK_CHANNEL,
+    SUBAGENT_ACTIVITY_CHANNEL,
+    SUBAGENTS_INFO_CHANNEL,
+} from '../shared/dashboard-state.ts'
+
 // ------------------------------------------------------------------ bounded payloads
 
 /**
@@ -32,6 +38,19 @@ export function bounded(value: unknown, maxString = 600, maxArray = 100, depth =
 
 export const STATUS_PREFIX = 'pi-desk:'
 
+/** Per-channel bound overrides; everything else keeps the legacy 600/100. */
+const CHANNEL_BOUNDS: Record<string, { maxString: number; maxArray: number }> = {
+    [SUBAGENTS_DESK_CHANNEL]: { maxString: 600, maxArray: 200 },
+    [SUBAGENT_ACTIVITY_CHANNEL]: { maxString: 1200, maxArray: 500 },
+    // The full snapshot is still forwarded for consumers that inspect it;
+    // maxAgents is 200, so clipping its agent array at 100 is lossy.
+    [SUBAGENTS_INFO_CHANNEL]: { maxString: 600, maxArray: 200 },
+}
+
+export function boundsFor(channel: string) {
+    return CHANNEL_BOUNDS[channel] ?? { maxString: 600, maxArray: 100 }
+}
+
 /**
  * Trailing-edge throttle per channel with de-duplication. `sink` receives the
  * status key and the JSON text to send with `ctx.ui.setStatus`.
@@ -49,7 +68,12 @@ export function createForwarder(
         if (!pending.has(channel)) return
         const value = pending.get(channel)
         pending.delete(channel)
-        const text = JSON.stringify({ v: 1, channel, data: bounded(value) })
+        const bounds = boundsFor(channel)
+        const text = JSON.stringify({
+            v: 1,
+            channel,
+            data: bounded(value, bounds.maxString, bounds.maxArray),
+        })
         if (last.get(channel) === text) return
         last.set(channel, text)
         sink(`${STATUS_PREFIX}${channel}`, text)

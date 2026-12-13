@@ -347,6 +347,7 @@ export function makeFakeHost(): FakeHost {
         registerShortcut() {},
         registerFlag() {},
         getFlag: () => undefined,
+        registerToolRenderer() {},
         registerMessageRenderer() {},
         registerMarkdownTransformer() {},
         registerEntryRenderer() {},

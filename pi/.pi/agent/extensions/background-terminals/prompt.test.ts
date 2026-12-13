@@ -150,3 +150,12 @@ test("completion output is a shorter tail than the detailed status view", () => 
   assert.match(completion, /stdout truncated/);
   assert.match(status, /line-1\n/);
 });
+
+test("model-facing output drops ANSI codes and progress redraws", () => {
+  const text = "\u001b[32mok\u001b[0m\n10%\r50%\r100%\ndone";
+  const message = buildTerminalResultMessage(
+    snap({ stdout: view({ text, totalBytes: text.length }) }),
+  );
+  assert.match(message, /stdout:\nok\n100%\ndone/);
+  assert.doesNotMatch(message, /\u001b|\r/);
+});

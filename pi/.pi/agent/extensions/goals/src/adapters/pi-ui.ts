@@ -11,6 +11,27 @@ import type { GoalsConfig } from "../runtime.ts";
 const STATUS_KEY = "goal";
 const WIDGET_KEY = "goal";
 
+/**
+ * Host bridge installed by the entry point. Kept optional so the TUI and the
+ * unit tests never need an event bus.
+ */
+let deskPublisher: ((view: GoalView | null) => void) | undefined;
+
+export function setGoalDeskPublisher(
+    publish: ((view: GoalView | null) => void) | undefined,
+): void {
+    deskPublisher = publish;
+}
+
+/** Republish the last view seen by `renderGoalUi` (GUI refresh request). */
+let lastPublishedView: GoalView | null = null;
+let hasPublished = false;
+
+export function refreshGoalDeskState(): void {
+    if (!hasPublished) return;
+    deskPublisher?.(lastPublishedView);
+}
+
 function shortNumber(value: number): string {
     if (value < 1000) return String(value);
     if (value < 1_000_000) return `${(value / 1000).toFixed(1)}k`;
@@ -73,6 +94,13 @@ export function renderGoalUi(ctx: ExtensionContext, view: GoalView | null): void
         }
     } catch {
         // Rendering is advisory.
+    }
+    lastPublishedView = view;
+    hasPublished = true;
+    try {
+        deskPublisher?.(view);
+    } catch {
+        // The bridge is advisory, like the terminal UI.
     }
 }
 

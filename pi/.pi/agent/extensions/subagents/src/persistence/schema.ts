@@ -446,8 +446,7 @@ function normalizePersistedSubagentV2(
     const pendingCompletions = normalizePendingCompletions(
         raw.pendingCompletions,
         path,
-        parentPath,
-        lastDeliveredRunSequence
+        parentPath
     )
     if (pendingCompletions.repaired) repaired = true
 
@@ -547,14 +546,13 @@ function normalizeLimitReached(
 
 /**
  * Rebuild the durable completion outbox for one agent. Entries must belong to
- * this agent and its parent, carry a usable envelope, and not already be
- * acknowledged; duplicate ids or run sequences are dropped.
+ * this agent and its parent and carry a usable envelope. A higher acknowledged
+ * run sequence does not prove that a lower one was delivered.
  */
 function normalizePendingCompletions(
     value: unknown,
     agentPath: AgentPath,
-    parentPath: AgentPath | null,
-    acknowledgedRunSequence: number | undefined
+    parentPath: AgentPath | null
 ): Normalized<PendingCompletion[] | undefined> {
     if (value === undefined) return { value: undefined, repaired: false }
     if (!Array.isArray(value)) return { value: undefined, repaired: true }
@@ -575,9 +573,7 @@ function normalizePendingCompletions(
         const completion = parsed.value
         if (
             seenIds.has(completion.communicationId) ||
-            seenSequences.has(completion.runSequence) ||
-            (acknowledgedRunSequence !== undefined &&
-                completion.runSequence <= acknowledgedRunSequence)
+            seenSequences.has(completion.runSequence)
         ) {
             repaired = true
             continue
@@ -649,6 +645,7 @@ function normalizeFinalAnswerMeta(
         truncated?: boolean
         fullResultRef?: string
         taskId?: string
+        taskIds?: readonly string[]
         runSequence?: number
     } = { model }
     const role = optionalString(raw.role)
@@ -683,6 +680,15 @@ function normalizeFinalAnswerMeta(
         const taskId = nonEmptyString(raw.taskId)
         if (taskId !== undefined) meta.taskId = taskId
         else repaired = true
+    }
+    if (raw.taskIds !== undefined) {
+        if (Array.isArray(raw.taskIds)) {
+            const taskIds = [...new Set(stringArray(raw.taskIds).filter(Boolean))]
+            meta.taskIds = taskIds
+            if (taskIds.length !== raw.taskIds.length) repaired = true
+        } else {
+            repaired = true
+        }
     }
     if (raw.runSequence !== undefined) {
         if (

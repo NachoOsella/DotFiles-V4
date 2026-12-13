@@ -97,6 +97,7 @@ export interface AgentRecord {
     readonly runSequence?: number
     /** Runtime-only start of the current run; never serialized. */
     readonly runStartedAt?: number
+    /** Highest confirmed sequence, for diagnostics rather than outbox filtering. */
     readonly lastDeliveredRunSequence?: number
     readonly pendingCompletions?: readonly PendingCompletion[]
     /** Present only when the last run terminated by a configured limit. */
@@ -105,9 +106,8 @@ export interface AgentRecord {
     readonly blocked?: AgentBlockedInfo
     /** Terminal identities stop counting against the logical quota. */
     readonly archivedAt?: number
-    readonly lastResult?: string
     readonly initiatingTurnId?: string
-    /** Initial spawn prompt (the NEW_TASK payload) for UI display. */
+    /** Initial task for UI display. Checkpoints keep only a preview. */
     readonly task?: string
     /** Accumulated usage across all turns/sessions of this agent. */
     readonly usage?: AgentUsageTotals

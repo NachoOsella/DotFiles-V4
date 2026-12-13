@@ -55,7 +55,7 @@ test("inspect_prompt uses run resources and clears them on session replacement",
         .join("\n");
     };
     assert.match(await inspect(), /Skills: n\/a -- context files: n\/a/);
-    await runner.emitBeforeAgentStart("Test", undefined, {
+    await runner.emitBeforeAgentStart({ messageType: "user", prompt: "Test" }, {
       cwd: directory,
       skills: [
         {

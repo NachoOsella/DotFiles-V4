@@ -42,7 +42,25 @@ const manager = {
     getRecordByPath: (path: string) => records[path as string],
     sendMessage: async () => undefined,
     followup: async () => ({ taskId: 'task-followup-1' }),
-    wait: async () => ({ message: 'Wait completed.', timedOut: false }),
+    wait: async (input: { taskId?: string }) => ({
+        message: 'Wait completed.',
+        timedOut: false,
+        ...(input.taskId
+            ? {
+                  wakeReason: 'target',
+                  target: {
+                      path: '/root/worker',
+                      status: 'Completed',
+                      settled: true,
+                      taskId: input.taskId,
+                      taskStatus: 'completed',
+                      taskIds: [input.taskId],
+                      runSequence: 1,
+                      resultRef: '/tmp/worker.jsonl',
+                  },
+              }
+            : {}),
+    }),
     interrupt: async () => ({ _tag: 'Interrupted' }),
     list: () => [
         {
@@ -53,6 +71,13 @@ const manager = {
             model: 'provider/model',
             parentPath: '/root',
             hasPendingMail: false,
+            currentTask: {
+                id: 'task-worker-1',
+                kind: 'spawn',
+                status: 'active',
+                objective: 'Check the diff.',
+                runSequence: 1,
+            },
             running: true,
             waiting: true,
         },
@@ -86,7 +111,7 @@ const cases: ReadonlyArray<{ name: string; params: unknown }> = [
         name: 'followup_task',
         params: { target: '/root/child', message: 'more work' },
     },
-    { name: 'wait_agent', params: { timeout_ms: 10_000 } },
+    { name: 'wait_agent', params: { timeout_ms: 10_000, task_id: 'task-1' } },
     { name: 'interrupt_agent', params: { target: '/root/child' } },
     { name: 'list_agents', params: { path_prefix: '/root' } },
 ]
@@ -141,6 +166,24 @@ describe('structured tool results match declared schemas', () => {
             undefined
         )
         assert.equal('wake_reason' in (waitResult.details as object), false)
+    })
+
+    it('only includes task objectives when requested', async () => {
+        const listTool = tool('list_agents')
+        const brief = await listTool.execute('brief', {}, undefined, undefined, undefined)
+        const full = await listTool.execute(
+            'full',
+            { include_task_details: true },
+            undefined,
+            undefined,
+            undefined
+        )
+        const task = (details: unknown) =>
+            (details as { agents: Array<{ current_task?: { objective?: string } }> })
+                .agents[0]?.current_task
+        assert.ok(task(brief.details))
+        assert.equal(task(brief.details)?.objective, undefined)
+        assert.equal(task(full.details)?.objective, 'Check the diff.')
     })
 
     it('reports why a saved agent is blocked without changing its status field', async () => {

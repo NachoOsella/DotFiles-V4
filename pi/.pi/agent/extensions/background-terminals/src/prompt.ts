@@ -8,6 +8,7 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { formatElapsed, formatExit, type TerminalSnapshot } from "./domain.ts";
 import { MAX_RUNNING, type KillResult } from "./manager.ts";
+import { cleanOutputText } from "./ui/output-view.ts";
 
 /** bg_status stdout tail. */
 export const STATUS_STDOUT_MAX = 16 * 1024;
@@ -36,6 +37,7 @@ export const BG_START_PROMPT_GUIDELINES = [
   "Use bg_start for commands expected to run long or indefinitely (servers, watch modes, long builds); use the regular bash tool for quick commands.",
   "bg_start processes receive no stdin — never start a command that requires interactive input.",
   "After bg_start, keep working; the exit result arrives automatically. Use bg_status only when you need current output before continuing.",
+  "Never wait for a background terminal with wait_agent, sleep, or polling loops; its result is delivered as soon as it exits, even during other tool calls.",
 ];
 
 export const BG_START_PARAMETER_DESCRIPTIONS = {
@@ -87,7 +89,7 @@ function truncateOutput(
   maxBytes: number,
   maxLines: number,
 ) {
-  const truncation = truncateTail(view.text, {
+  const truncation = truncateTail(cleanOutputText(view.text), {
     maxBytes: Math.min(maxBytes, DEFAULT_MAX_BYTES),
     maxLines: Math.min(maxLines, DEFAULT_MAX_LINES),
   });

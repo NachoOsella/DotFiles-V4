@@ -554,6 +554,44 @@ test('a restored recipient envelope is acknowledged without resending', async ()
     }
 })
 
+test('a newer receipt leaves an older pending result retryable after restore', async () => {
+    const first = createHarness()
+    const reopened = createHarness()
+    const child = '/root/worker' as AgentPath
+    try {
+        first.rootEntries.push({ details: { id: 'comm-2' } })
+        first.rootReject = new Error('recipient temporarily unavailable')
+        first.coordinator.restore({
+            version: 3,
+            rootSessionId: 'root-session',
+            persistedAt: Date.now(),
+            agents: [
+                {
+                    ...restored(child, ROOT_PATH, {
+                        pending: [
+                            { id: 'comm-1', runSequence: 1, payload: 'first result' },
+                            { id: 'comm-2', runSequence: 2, payload: 'second result' },
+                        ],
+                    }),
+                    runSequence: 2,
+                },
+            ],
+            tasks: [],
+        })
+        await first.coordinator.reconcileDeliveryReceipts(ROOT_PATH)
+        const pending = first.coordinator.getRecordByPath(child)?.pendingCompletions
+        assert.deepEqual(pending?.map((item) => item.communicationId), ['comm-1'])
+
+        reopened.rootEntries.push(...first.rootEntries)
+        reopened.coordinator.restore(first.coordinator.serialize('root-session'))
+        await reopened.coordinator.reconcileDeliveryReceipts(ROOT_PATH)
+        assert.deepEqual(reopened.rootSends.map((item) => item.id), ['comm-1'])
+        assert.deepEqual(reopened.coordinator.getRecordByPath(child)?.pendingCompletions, [])
+    } finally {
+        await Promise.all([first.coordinator.shutdown(), reopened.coordinator.shutdown()])
+    }
+})
+
 test('unknown probe state never authorizes force retry', async () => {
     const harness = createHarness()
     try {

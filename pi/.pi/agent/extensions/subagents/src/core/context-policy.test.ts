@@ -49,7 +49,7 @@ describe('resolveSpawnContext', () => {
         )
         assertResolved(
             resolveSpawnContext('', undefined),
-            { _tag: 'All' },
+            { _tag: 'None' },
             'request'
         )
     })
@@ -67,7 +67,7 @@ describe('resolveSpawnContext', () => {
             { _tag: 'LastN', turns: 3 },
             'role'
         )
-        // inherit is an explicit role decision that keeps the default fork.
+        // Only an explicit inheritance policy keeps the full fork.
         assertResolved(
             resolveSpawnContext(undefined, { context: { mode: 'inherit' } }),
             { _tag: 'All' },
@@ -75,20 +75,20 @@ describe('resolveSpawnContext', () => {
         )
     })
 
-    it('uses the default full fork without a request or role policy', () => {
+    it('starts fresh without a request or role policy', () => {
         assertResolved(
             resolveSpawnContext(undefined, undefined),
-            { _tag: 'All' },
+            { _tag: 'None' },
             'default'
         )
         assertResolved(
             resolveSpawnContext(undefined, {}),
-            { _tag: 'All' },
+            { _tag: 'None' },
             'default'
         )
         assertResolved(
             resolveSpawnContext(undefined, { context: undefined }),
-            { _tag: 'All' },
+            { _tag: 'None' },
             'default'
         )
     })

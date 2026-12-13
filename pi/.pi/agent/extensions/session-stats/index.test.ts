@@ -6,26 +6,22 @@ import type {
     ExtensionCommandContext,
 } from '@earendil-works/pi-coding-agent'
 import sessionStatsExtension from './index.ts'
-import { SUBAGENTS_INFO_CHANNEL } from '../shared/dashboard-state.ts'
+import {
+    SUBAGENTS_STATE_CUSTOM_TYPE,
+    SUBAGENTS_STATE_REQUEST_CHANNEL,
+    type PersistedState,
+    type SubagentStateRequest,
+} from '../subagents/src/persistence/session-state.ts'
 
-test('/stats reads live child usage and rejects snapshots from a different root after switching sessions', async () => {
+test('/stats requests live child usage for its root and falls back to the active branch', async () => {
     const bus = new EventEmitter()
-    const handlers = new Map<string, () => void>()
     let command:
         | ((args: string, ctx: ExtensionCommandContext) => Promise<void>)
         | undefined
     let output = ''
     let rootSessionId = 'root-a'
     sessionStatsExtension({
-        events: {
-            on: (name: string, handler: (...args: any[]) => void) => {
-                bus.on(name, handler)
-                return () => bus.off(name, handler)
-            },
-        },
-        on: (name: string, handler: () => void) => {
-            handlers.set(name, handler)
-        },
+        events: { emit: bus.emit.bind(bus) },
         registerCommand: (
             _name: string,
             definition: { handler: typeof command }
@@ -41,7 +37,7 @@ test('/stats reads live child usage and rejects snapshots from a different root 
             getSessionId: () => rootSessionId,
             getSessionFile: () => undefined,
             getSessionName: () => undefined,
-            getEntries: () => [
+            getBranch: () => [
                 {
                     type: 'message',
                     message: {
@@ -57,6 +53,16 @@ test('/stats reads live child usage and rejects snapshots from a different root 
                         },
                     },
                 },
+                {
+                    type: 'custom',
+                    customType: SUBAGENTS_STATE_CUSTOM_TYPE,
+                    data: {
+                        ...snapshot,
+                        agents: [
+                            { ...worker, usage: { ...worker.usage!, cost: 1 } },
+                        ],
+                    },
+                },
             ],
         },
         ui: {
@@ -65,8 +71,9 @@ test('/stats reads live child usage and rejects snapshots from a different root 
             },
         },
     } as unknown as ExtensionCommandContext
-    const snapshot = {
-        version: 2,
+    const snapshot: PersistedState = {
+        version: 3,
+        tasks: [],
         rootSessionId: 'root-a',
         persistedAt: Date.now(),
         agents: [
@@ -97,16 +104,22 @@ test('/stats reads live child usage and rejects snapshots from a different root 
             },
         ],
     }
-    handlers.get('session_start')!()
-    bus.emit(SUBAGENTS_INFO_CHANNEL, { running: 1, cost: 3, snapshot })
+    const worker = snapshot.agents[0]!
+    const respond = (request: SubagentStateRequest) => request.respond(snapshot)
+    bus.on(SUBAGENTS_STATE_REQUEST_CHANNEL, respond)
     await command!('', ctx)
     assert.match(output, /1 subagent/)
     assert.match(output, /\$5\.00/)
     assert.match(output, /worker/)
+
     rootSessionId = 'root-b'
     await command!('', ctx)
     assert.doesNotMatch(output, /1 subagent/)
     assert.match(output, /\$2\.00/)
-    handlers.get('session_shutdown')!()
-    assert.equal(bus.listenerCount(SUBAGENTS_INFO_CHANNEL), 0)
+
+    rootSessionId = 'root-a'
+    bus.off(SUBAGENTS_STATE_REQUEST_CHANNEL, respond)
+    await command!('', ctx)
+    assert.match(output, /1 subagent/)
+    assert.match(output, /\$3\.00/)
 })

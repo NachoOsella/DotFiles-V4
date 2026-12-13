@@ -588,6 +588,27 @@ test("runtime disposal removes the private spill directory", async () => {
   assert.equal(fs.existsSync(spillDir), false);
 });
 
+test("a silent terminal exposes both spill files right after start", async () => {
+  await withManager(async (manager, runtime) => {
+    const snap = await runTool(
+      runtime,
+      manager.start({
+        command: nodeCmd("setTimeout(() => {}, 60000)"),
+        title: "silent",
+        cwd,
+      }),
+    );
+    assert.ok(snap.stdout.spillPath);
+    assert.ok(snap.stderr.spillPath);
+    // createWriteStream alone is lazy: the GUI could not tail a silent
+    // process until its first chunk. The files must exist at spawn time.
+    assert.equal(fs.existsSync(snap.stdout.spillPath), true);
+    assert.equal(fs.existsSync(snap.stderr.spillPath), true);
+    assert.equal(fs.statSync(snap.stdout.spillPath).size, 0);
+    await runTool(runtime, manager.kill([snap.id]));
+  });
+});
+
 test("an unknown command settles failed with the platform shell's non-zero exit", async () => {
   await withManager(async (manager, runtime) => {
     const snap = await runTool(

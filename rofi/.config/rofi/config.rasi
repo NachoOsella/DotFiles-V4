@@ -9,6 +9,7 @@ configuration {
     sorting-method:       "fzf";
     matching:             "fuzzy";
     drun-use-desktop-cache: true;
+    drun-reload-desktop-cache: true;
     kb-mode-next:         "Control+Tab";
     kb-mode-previous:     "Control+ISO_Left_Tab";
     kb-remove-to-eol:     "";

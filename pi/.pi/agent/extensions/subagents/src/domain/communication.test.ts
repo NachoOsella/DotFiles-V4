@@ -22,9 +22,9 @@ const CHILD = '/root/worker' as AgentPath
 
 describe('fork_turns parsing', () => {
     it('defaults omitted and blank to all', () => {
-        assert.deepEqual(parseForkTurns(undefined), { _tag: 'All' })
-        assert.deepEqual(parseForkTurns(''), { _tag: 'All' })
-        assert.deepEqual(parseForkTurns('  '), { _tag: 'All' })
+        assert.deepEqual(parseForkTurns(undefined), { _tag: 'None' })
+        assert.deepEqual(parseForkTurns(''), { _tag: 'None' })
+        assert.deepEqual(parseForkTurns('  '), { _tag: 'None' })
         assert.deepEqual(parseForkTurns('all'), { _tag: 'All' })
         assert.deepEqual(parseForkTurns('none'), { _tag: 'None' })
         assert.deepEqual(parseForkTurns('3'), { _tag: 'LastN', turns: 3 })

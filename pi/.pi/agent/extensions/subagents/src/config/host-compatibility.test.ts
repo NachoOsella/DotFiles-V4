@@ -12,7 +12,7 @@ import {
 } from './host-compatibility.ts'
 
 test('supported Pi releases prepare custom-triggered runs', () => {
-    for (const version of ['1.4.0', '1.4.2', '1.5.0', '1.4.0+build.1']) {
+    for (const version of ['1.4.0', '1.5.0', '1.4.0+build.1', '2.0.0']) {
         assert.equal(isSupportedHostVersion(version), true)
         assert.doesNotThrow(() => assertSupportedHost(version))
     }
@@ -20,7 +20,7 @@ test('supported Pi releases prepare custom-triggered runs', () => {
         '1.0.0',
         '1.3.99',
         '1.4.0-beta.1',
-        '2.0.0',
+        '0.99.0',
         'invalid',
     ]) {
         assert.equal(isSupportedHostVersion(version), false)

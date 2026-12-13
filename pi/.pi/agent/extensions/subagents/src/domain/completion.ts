@@ -90,7 +90,7 @@ function format(
             return {
                 payload: bounded.text,
                 truncated: bounded.truncated,
-                ...(bounded.truncated && ref ? { fullResultRef: ref } : {}),
+                ...(ref ? { fullResultRef: ref } : {}),
             }
         }
         case 'Errored': {
@@ -104,7 +104,7 @@ function format(
             return {
                 payload: `Agent errored: ${bounded.text}\n${guidance}`,
                 truncated: bounded.truncated,
-                ...(bounded.truncated && ref ? { fullResultRef: ref } : {}),
+                ...(ref ? { fullResultRef: ref } : {}),
             }
         }
         default:

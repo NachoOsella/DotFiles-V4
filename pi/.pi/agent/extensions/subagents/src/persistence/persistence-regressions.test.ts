@@ -121,10 +121,9 @@ describe('persisted snapshot roundtrip', () => {
         )
         assert.equal(serialized.version, 3)
         assert.deepEqual(serialized.tasks, [])
-        assert.deepEqual(
-            JSON.parse(JSON.stringify(serialized.agents)),
-            snapshot.agents
-        )
+        const { lastResult, ...expected } = snapshot.agents[0]!
+        assert.equal(migrated.agents[0]?.lastResult, lastResult)
+        assert.deepEqual(JSON.parse(JSON.stringify(serialized.agents)), [expected])
         assert.equal(isPersistedStateV3(serialized), true)
         assert.equal(isPersistedStateV2(serialized), false)
     })
@@ -343,7 +342,7 @@ describe('pending completion envelopes', () => {
         },
     }
 
-    it('keeps only well-formed, unacknowledged completions for the owner', () => {
+    it('keeps only well-formed, distinct completions for the owner', () => {
         const parsed = parseV2(
             v2([
                 agent({

@@ -25,7 +25,7 @@ export class ExecutionLimiter {
 
     tryAcquire(): ExecutionPermit {
         if (this.activeCount >= this.limit) {
-            throw new AgentCapacityReachedError(this.limit, this.activeCount)
+            throw new AgentCapacityReachedError('execution', this.limit, this.activeCount)
         }
         this.activeCount += 1
         const sequence = ++this.nextSequence

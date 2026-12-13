@@ -14,7 +14,7 @@ export interface AgentRole {
     readonly thinkingLevel?: ThinkingLevel
     /**
      * Spawn context selection used when the caller omits fork_turns.
-     * `inherit` keeps the default full fork; an explicit request always wins.
+     * `inherit` selects the full fork; an explicit request always wins.
      */
     readonly context?: RoleContextPolicy
     /**

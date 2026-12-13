@@ -1,14 +1,10 @@
 # Pi API bindings
 
-Production requires `@earendil-works/pi-coding-agent >=1.4.0 <2.0.0`.
-The extension checks the running host version before registering collaboration
-tools. The coordinator does not emulate Pi lifecycle or queues.
-
-Pi 1.0.0 remains installed in the shared workspace. Its idle
-`sendCustomMessage(..., { triggerTurn: true })` bypasses prompt preparation and
-omits child system instructions. Pi 1.4.0 prepares those custom-triggered runs.
-Tests characterize the 1.0 gap explicitly; native entry integration runs only
-on supported hosts. No shared dependencies were updated for this milestone.
+Production requires stable `@earendil-works/pi-coding-agent >=1.4.0`. The
+extension checks the host before registering collaboration tools. Pi 1.4 added
+prompt preparation for idle `sendCustomMessage(..., { triggerTurn: true })`;
+earlier hosts omit the child's system instructions. The workspace follows the
+`latest` tag. The coordinator uses native Pi turns and queues.
 
 | Capability                           | Pi primitive                                                        | V3 use                                                                                  |
 | ------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -73,8 +69,8 @@ rebind extension runtime internals.
   structured `details` payload and documents the conversion to user context.
 - Pi's session switch replaces the active runtime; V3 therefore exposes a
   read-only `/agents` inspector rather than thread switching.
-- `wait_agent` uses coordinator sequence numbers only. It does not maintain a
-  second message queue and does not drain the Pi session.
+- `wait_agent` reads coordinator task state and waits on activity notifications.
+  It does not maintain a second message queue or drain the Pi session.
 - Children load project context, skills, prompt templates, and other enabled
   extensions. Only the subagents extension itself is filtered out; collaboration
   tools are injected as `customTools`.

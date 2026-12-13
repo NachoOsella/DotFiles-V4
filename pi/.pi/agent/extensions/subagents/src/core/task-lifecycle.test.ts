@@ -13,7 +13,10 @@ import { makeAgentRuntime, type AgentRuntime } from './agent-runtime.ts'
 import { ROOT_PATH } from '../domain/agent-path.ts'
 import type { AgentPath } from '../domain/ids.ts'
 import type { AgentRecord } from '../domain/agent-record.ts'
-import type { InterAgentCommunication } from '../domain/communication.ts'
+import {
+    renderCommunicationText,
+    type InterAgentCommunication,
+} from '../domain/communication.ts'
 
 class Deferred<T> {
     readonly promise: Promise<T>
@@ -259,6 +262,72 @@ test('followup creates a new task without mutating the prior completed task', as
     }
 })
 
+test('a task wait keeps both tasks correlated to the same native result', async () => {
+    const { coordinator, sessions, rootMessages } = createHarness()
+    try {
+        const child = await coordinator.spawn({
+            caller: ROOT_PATH,
+            taskName: 'worker',
+            message: 'first assignment',
+        })
+        const next = await coordinator.followup({
+            caller: ROOT_PATH,
+            target: child.path,
+            message: 'additional assignment for the same run',
+        })
+        const waiting = coordinator.wait({
+            caller: ROOT_PATH,
+            taskId: child.taskId,
+            signal: AbortSignal.timeout(1_000),
+        })
+        sessions.get(child.path)!.finishRun()
+        const first = await waiting
+        const second = await coordinator.wait({
+            caller: ROOT_PATH,
+            taskId: next.taskId,
+        })
+        assert.equal(first.wakeReason, 'target')
+        assert.equal(first.target?.taskStatus, 'completed')
+        assert.equal(first.target?.taskId, child.taskId)
+        assert.equal(first.target?.runSequence, second.target?.runSequence)
+        assert.equal(second.target?.taskId, next.taskId)
+        assert.equal(second.target?.resultRef, '/tmp/_root_worker.jsonl')
+        const taskIds = [next.taskId, child.taskId]
+        assert.deepEqual(second.target?.taskIds, taskIds)
+        assert.equal(rootMessages.length, 1)
+        assert.deepEqual(rootMessages[0]?.meta?.taskIds, taskIds)
+        assert.match(
+            renderCommunicationText(rootMessages[0]!),
+            /Run sequence: 1/
+        )
+    } finally {
+        await coordinator.shutdown()
+    }
+})
+
+test('an agent wait reports interruption without requiring a final answer', async () => {
+    const { coordinator, rootMessages } = createHarness()
+    try {
+        const { path } = await coordinator.spawn({
+            caller: ROOT_PATH,
+            taskName: 'worker',
+            message: 'Run a check.',
+        })
+        const waiting = coordinator.wait({
+            caller: ROOT_PATH,
+            target: path,
+            signal: AbortSignal.timeout(1_000),
+        })
+        await coordinator.interrupt({ caller: ROOT_PATH, target: path })
+        const result = await waiting
+        assert.equal(result.wakeReason, 'target')
+        assert.equal(result.target?.status, 'Interrupted')
+        assert.equal(rootMessages.length, 0)
+    } finally {
+        await coordinator.shutdown()
+    }
+})
+
 test('tasks read model is sorted newest first and list exposes current task', async () => {
     const harness = createHarness()
     try {
@@ -333,6 +402,39 @@ test('tasks and archivedAt survive a version 3 serialize and restore', async () 
         )
     } finally {
         await restored.coordinator.shutdown()
+    }
+})
+
+test('a task abandoned at restart remains settled during a new run', async () => {
+    const original = createHarness()
+    const reopened = createHarness()
+    try {
+        const child = await original.coordinator.spawn({
+            caller: ROOT_PATH,
+            taskName: 'worker',
+            message: 'abandoned work',
+        })
+        reopened.coordinator.restore(original.coordinator.serialize('root-session'))
+        await reopened.coordinator.followup({
+            caller: ROOT_PATH,
+            target: child.path,
+            message: 'new work',
+        })
+        const old = await reopened.coordinator.wait({
+            caller: ROOT_PATH,
+            taskId: child.taskId,
+            signal: AbortSignal.timeout(1_000),
+        })
+        assert.equal(old.wakeReason, 'target')
+        assert.equal(old.target?.settled, true)
+        assert.equal(old.target?.status, 'Running')
+        assert.equal(old.target?.taskStatus, 'failed')
+        assert.equal(old.target?.runSequence, 1)
+    } finally {
+        await Promise.all([
+            original.coordinator.shutdown(),
+            reopened.coordinator.shutdown(),
+        ])
     }
 })
 

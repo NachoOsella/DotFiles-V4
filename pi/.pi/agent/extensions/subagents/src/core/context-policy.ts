@@ -2,7 +2,7 @@
  * Pure spawn-context resolution.
  *
  * Precedence: an explicit fork_turns request, then the role context policy,
- * then the default full fork. No coordinator state is involved; the returned
+ * then a fresh conversation. No coordinator state is involved; the returned
  * source explains which layer decided.
  */
 
@@ -33,7 +33,7 @@ export function resolveSpawnContext(
     if (policy !== undefined) {
         return { fork: forkForPolicy(policy), source: 'role' }
     }
-    return { fork: { _tag: 'All' }, source: 'default' }
+    return { fork: parseForkTurns(undefined), source: 'default' }
 }
 
 function forkForPolicy(policy: RoleContextPolicy): ForkTurns {

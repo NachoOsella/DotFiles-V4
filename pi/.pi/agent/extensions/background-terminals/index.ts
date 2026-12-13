@@ -4,7 +4,8 @@
  *
  * Tools (for the LLM):
  * - bg_start: fire-and-forget spawn (command, title, working_dir). Max 8
- *   running at once. The model is notified exactly once when a process exits.
+ *   running at once. The result is steered to the model as soon as a process
+ *   exits, unless a bg_kill call is already returning it.
  * - bg_status: peek at one terminal's status + tail-truncated output.
  * - bg_list: list all tracked terminals (running and settled).
  * - bg_kill: SIGTERM→SIGKILL the whole process tree; returns final state.
@@ -22,13 +23,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type {
   ExtensionAPI,
-  ExtensionContext,
   ExtensionUIContext,
 } from "@earendil-works/pi-coding-agent";
 import { getMarkdownTheme } from "@earendil-works/pi-coding-agent";
 import { Markdown, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import {
+  BACKGROUND_TERMINAL_SETTLED_CHANNEL,
   BACKGROUND_TERMINALS_CHANNEL,
   REFRESH_CHANNEL,
 } from "../shared/dashboard-state.ts";
@@ -52,7 +53,6 @@ import {
   buildTerminalResultMessage,
   describeTerminal,
 } from "./src/prompt.ts";
-import { createDeferredResultDelivery } from "./src/result-delivery.ts";
 import {
   createTerminalRuntime,
   runTool,
@@ -101,12 +101,13 @@ const BG_LIST_OUTPUT_SCHEMA = Type.Object({
 });
 
 export default function (pi: ExtensionAPI) {
+  // The pi-desk host renders the dock itself; a widget request there would
+  // duplicate it above the composer.
+  const isPiDesk = process.env.PI_DESK === "1";
   let runtime: TerminalRuntime | undefined;
   let managerPromise: Promise<TerminalManagerShape> | undefined;
-  let sessionContext: ExtensionContext | undefined;
   let ui: ExtensionUIContext | undefined;
   let unsubStatus: (() => void) | undefined;
-  const resultDelivery = createDeferredResultDelivery<TerminalSnapshot>();
   // Metadata-only snapshot for GUI hosts (pi-desk). No listener in the TUI,
   // so emitting is a no-op there.
   const dashboard = createThrottledPublisher((state) => {
@@ -144,6 +145,7 @@ export default function (pi: ExtensionAPI) {
    * component creation for no visible difference. */
   let widgetRunning = 0;
   const updateWidget = (manager: TerminalManagerShape) => {
+    if (isPiDesk) return;
     if (!ui) return;
     try {
       const running = manager.view
@@ -172,7 +174,9 @@ export default function (pi: ExtensionAPI) {
     }
   };
 
-  const deliverResult = (snap: TerminalSnapshot) => {
+  const onSettled = (snap: TerminalSnapshot, consumed: boolean) => {
+    // An in-flight bg_kill is returning this settlement itself.
+    if (consumed) return;
     try {
       pi.sendMessage(
         {
@@ -187,45 +191,25 @@ export default function (pi: ExtensionAPI) {
             signal: snap.signal,
           },
         },
-        // followUp: queued until the agent has no more tool calls — never
-        // interrupts a mid-turn stream. triggerTurn: wakes the model
-        // immediately iff idle; if busy, the queued follow-up is delivered
-        // when the current run settles. Either way exactly one delivery.
-        { deliverAs: "followUp", triggerTurn: true },
+        // steer: delivered right after the current tool calls finish, before
+        // the next LLM call, instead of waiting for the whole run to end.
+        // triggerTurn wakes the model when it is idle.
+        { deliverAs: "steer", triggerTurn: true },
       );
-      return true;
     } catch (error) {
-      // Session may be shutting down, but retain the snapshot so any later
-      // agent-settled flush can retry instead of silently dropping it.
       console.error("background-terminals: failed to deliver result", error);
-      return false;
-    }
-  };
-
-  const flushResults = () => {
-    for (const snap of resultDelivery.drain()) {
-      if (!deliverResult(snap)) resultDelivery.defer(snap);
-    }
-  };
-
-  const onSettled = (snap: TerminalSnapshot, consumed: boolean) => {
-    if (consumed) {
-      // An in-flight bg_kill is returning this settlement itself.
-      resultDelivery.consume([snap.id]);
       return;
     }
-    // Defer a deep-enough copy: the live snapshot's output views keep
-    // mutating (late flushes) after settle.
-    resultDelivery.defer({
-      ...snap,
-      stdout: { ...snap.stdout },
-      stderr: { ...snap.stderr },
-    });
-    if (sessionContext?.isIdle()) flushResults();
+    try {
+      // A tool blocked in a wait (wait_agent) holds back the steer; this lets
+      // it return so the result reaches the model now.
+      pi.events?.emit(BACKGROUND_TERMINAL_SETTLED_CHANNEL, { id: snap.id });
+    } catch {
+      // Advisory only.
+    }
   };
 
   pi.on("session_start", (_event, ctx) => {
-    sessionContext = ctx;
     if (ctx.hasUI) ui = ctx.ui;
   });
 
@@ -237,23 +221,16 @@ export default function (pi: ExtensionAPI) {
     );
   });
 
-  // Drain deferred results when the agent settles: together with the
-  // isIdle() fast path above and the Map-keyed delivery (drain clears),
-  // double delivery is structurally impossible — whoever drains first wins.
-  pi.on("agent_settled", flushResults);
-
   // /new, /resume, /fork, /reload, and quit all emit session_shutdown for
   // the old extension instance. Processes never survive a session
   // transition: disposing the runtime runs the manager finalizer →
   // disposeAll → every entry scope → SIGTERM→SIGKILL tree kill, each close
   // bounded so a wedged process cannot hang shutdown.
   pi.on("session_shutdown", async () => {
-    sessionContext = undefined;
-    resultDelivery.clear();
     unsubStatus?.();
     unsubStatus = undefined;
     try {
-      ui?.setWidget(WIDGET_KEY, undefined);
+      if (!isPiDesk) ui?.setWidget(WIDGET_KEY, undefined);
     } catch {
       // UI may already be gone.
     }
@@ -346,10 +323,6 @@ export default function (pi: ExtensionAPI) {
           `Unknown terminal id "${params.id}". Known: ${known.join(", ") || "none"}.`,
         );
       }
-
-      // This status is returning the settlement itself; a pending automatic
-      // follow-up for the same settle would be a duplicate.
-      if (snap.status !== "running") resultDelivery.consume([snap.id]);
 
       const details = {
         id: snap.id,
@@ -447,11 +420,6 @@ export default function (pi: ExtensionAPI) {
           "Kill wait aborted; termination continues in the background.",
       });
 
-      // Settlement may have happened before this kill began (or during it,
-      // via the killInterest consumed flag). Remove any deferred automatic
-      // delivery now that this tool returns the final state itself.
-      resultDelivery.consume(ids);
-
       return {
         content: [{ type: "text", text: buildKillReport(report) }],
         details: {
@@ -539,12 +507,16 @@ export default function (pi: ExtensionAPI) {
           const known = ids.filter((id) => manager.view.get(id));
           if (known.length === 0) {
             if (ctx.hasUI)
-              ctx.ui.notify(`Unknown terminal id(s): ${ids.join(", ") || "none"}`, "warning");
+              ctx.ui.notify(
+                `Unknown terminal id(s): ${ids.join(", ") || "none"}`,
+                "warning",
+              );
             return;
           }
           const report = await runTool(getRuntime(), manager.kill(known), {
             signal: ctx.signal,
-            interruptMessage: "Kill wait aborted; termination continues in the background.",
+            interruptMessage:
+              "Kill wait aborted; termination continues in the background.",
           });
           if (ctx.hasUI) ctx.ui.notify(buildKillReport(report), "info");
           return;

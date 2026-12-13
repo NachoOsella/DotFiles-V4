@@ -31,3 +31,7 @@ set -gx LS_COLORS "di=1;38;2;169;182;101:fi=38;2;212;190;152:ln=38;2;211;134;155
 
 # nvim mason
 fish_add_path ~/.local/share/nvim/mason/bin
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/home/nacho/.local/bin" $PATH

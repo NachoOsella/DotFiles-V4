@@ -6,17 +6,23 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import backgroundTerminals from "./index.ts";
 
-test("bg_status returns both streams to scripts before consuming the completion", async () => {
+test("bg_status returns both streams and the result is steered once on exit", async () => {
   const tools = new Map<string, ToolDefinition>();
   const handlers = new Map<string, () => void | Promise<void>>();
-  const delivered: unknown[] = [];
+  const delivered: { message: unknown; options: unknown }[] = [];
+  const emitted: { channel: string; data: unknown }[] = [];
   backgroundTerminals({
     registerTool: (tool: ToolDefinition) => tools.set(tool.name, tool),
     registerCommand() {},
     registerMessageRenderer() {},
     on: (name: string, handler: () => void | Promise<void>) =>
       handlers.set(name, handler),
-    sendMessage: (message: unknown) => delivered.push(message),
+    sendMessage: (message: unknown, options: unknown) =>
+      delivered.push({ message, options }),
+    events: {
+      on: () => () => {},
+      emit: (channel: string, data: unknown) => emitted.push({ channel, data }),
+    },
   } as unknown as ExtensionAPI);
   const context = {
     cwd: process.cwd(),
@@ -76,8 +82,18 @@ test("bg_status returns both streams to scripts before consuming the completion"
     assert.equal(output.stderr.truncated, false);
     assert.ok(output.stdout.fullOutputPath);
     assert.ok(output.stderr.fullOutputPath);
-    await handlers.get("agent_settled")!();
-    assert.deepEqual(delivered, []);
+    assert.equal(delivered.length, 1);
+    assert.deepEqual(delivered[0].options, {
+      deliverAs: "steer",
+      triggerTurn: true,
+    });
+    assert.ok(
+      emitted.some(
+        (event) =>
+          event.channel === "background-terminals:settled" &&
+          (event.data as { id: string }).id === id,
+      ),
+    );
   } finally {
     await handlers.get("session_shutdown")!();
   }

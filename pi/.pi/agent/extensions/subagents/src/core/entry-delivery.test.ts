@@ -207,7 +207,10 @@ nativeTest(
             1
         )
 
-        await session.extensionRunner.emit({ type: 'agent_settled' })
+        await session.extensionRunner.emit({
+            type: 'agent_settled',
+            aborted: false,
+        })
         await until(
             () =>
                 requests === 1 &&

@@ -211,7 +211,7 @@ test('archive frees quota, hides by default, and keeps the path non-reusable', a
                 taskName: 'b',
                 message: 'b',
             }),
-            /Agent spawn rejected/
+            /agent_capacity_reached.*agent identities/
         )
 
         const archived = await harness.coordinator.archive(ROOT_PATH, path)
@@ -247,6 +247,10 @@ test('archive frees quota, hides by default, and keeps the path non-reusable', a
         await assert.rejects(
             harness.coordinator.archive(ROOT_PATH, path),
             /already archived/
+        )
+        await assert.rejects(
+            harness.coordinator.unarchive(ROOT_PATH, path),
+            /agent_capacity_reached/
         )
         harness.sessions.get('/root/b')?.finishRun()
     } finally {

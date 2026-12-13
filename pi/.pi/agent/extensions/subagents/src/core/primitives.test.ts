@@ -61,7 +61,7 @@ describe('V3 execution limiter', () => {
         const limiter = new ExecutionLimiter(1)
         const permit = limiter.tryAcquire()
         assert.equal(limiter.active, 1)
-        assert.throws(() => limiter.tryAcquire(), /active slots/)
+        assert.throws(() => limiter.tryAcquire(), /execution_capacity_reached/)
         permit.release()
         permit.release()
         assert.equal(limiter.active, 0)

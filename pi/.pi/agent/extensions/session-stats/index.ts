@@ -11,13 +11,11 @@ import { showStatsModal } from './modal.ts'
 import { createModelPricingResolver } from '../shared/usage.ts'
 import { mergeSessionStats } from './aggregate.ts'
 import {
-    SUBAGENTS_INFO_CHANNEL,
-    isSubagentInfoState,
-} from '../shared/dashboard-state.ts'
-import {
     findLatestState,
     parsePersistedState,
+    SUBAGENTS_STATE_REQUEST_CHANNEL,
     type PersistedState,
+    type SubagentStateRequest,
 } from '../subagents/src/persistence/session-state.ts'
 import { discoverSessionFiles } from './discovery.ts'
 import {
@@ -38,18 +36,10 @@ const STATUS_KEY = 'session-stats'
 const MAX_CONCURRENT_READS = 16
 /** Register `/stats` for current-session and aggregate usage statistics. */
 export default function sessionStatsExtension(pi: ExtensionAPI) {
-    let liveSnapshot: PersistedState | undefined
-    const stopUsage = pi.events.on(SUBAGENTS_INFO_CHANNEL, (value) => {
-        if (isSubagentInfoState(value))
-            liveSnapshot = parsePersistedState(value.snapshot)
-    })
-    pi.on('session_start', () => {
-        liveSnapshot = undefined
-    })
-    pi.on('session_shutdown', () => {
-        liveSnapshot = undefined
-        stopUsage()
-    })
+    // Session statistics stay out of the pi-desk GUI (the footer and the
+    // per-turn metrics cover it there). The terminal keeps `/stats` because
+    // PI_DESK is only set by the GUI host.
+    if (process.env.PI_DESK === '1') return
     pi.registerCommand('stats', {
         description:
             'Show session statistics. /stats | /stats all [project] [days]',
@@ -63,7 +53,7 @@ export default function sessionStatsExtension(pi: ExtensionAPI) {
                 await showAllSessionStats(parsed.days, parsed.project, ctx)
                 return
             }
-            await showCurrentSessionStats(ctx, liveSnapshot)
+            await showCurrentSessionStats(ctx, pi.events)
         },
     })
 }
@@ -296,11 +286,11 @@ async function showAllStatsBrowser(
 
 async function showCurrentSessionStats(
     ctx: ExtensionCommandContext,
-    liveSnapshot?: PersistedState
+    events: ExtensionAPI['events']
 ): Promise<void> {
     const currentFile = ctx.sessionManager.getSessionFile() ?? 'ephemeral'
     const pricing = createModelPricingResolver(ctx)
-    const entries = ctx.sessionManager.getEntries() as SessionEntryLike[]
+    const entries = ctx.sessionManager.getBranch() as SessionEntryLike[]
     const currentStats = parseCurrentBranch(
         entries,
         currentFile,
@@ -308,14 +298,19 @@ async function showCurrentSessionStats(
         pricing
     )
     const rootSessionId = ctx.sessionManager.getSessionId()
-    const latest = findLatestState(entries)
-    const persisted =
-        latest?.rootSessionId === rootSessionId ? latest : undefined
-    const snapshot =
-        liveSnapshot?.rootSessionId === rootSessionId &&
-        liveSnapshot.persistedAt >= (persisted?.persistedAt ?? 0)
-            ? liveSnapshot
-            : persisted
+    let snapshot: PersistedState | undefined
+    events.emit(SUBAGENTS_STATE_REQUEST_CHANNEL, {
+        rootSessionId,
+        respond: (state) => {
+            if (state.rootSessionId === rootSessionId) {
+                snapshot = parsePersistedState(state)
+            }
+        },
+    } satisfies SubagentStateRequest)
+    if (!snapshot) {
+        const saved = findLatestState(entries)
+        if (saved?.rootSessionId === rootSessionId) snapshot = saved
+    }
     const agents = await loadSubagentStats(snapshot, currentFile, pricing)
     const snapshotAgeMs = snapshot?.persistedAt
         ? Math.max(0, Date.now() - snapshot.persistedAt)

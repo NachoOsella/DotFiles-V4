@@ -154,7 +154,8 @@ Completion delivery writes its stable communication ID and payload to an outbox
 before dispatch. Critical checkpoint listeners are awaited; a failed intent
 checkpoint prevents dispatch. Root `sendMessage` returns void and cannot prove
 insertion. Root and child adapters instead probe their recipient's active branch
-for the envelope ID. Only a confirmed insertion advances the watermark.
+for the envelope ID. A receipt removes only that ID from the outbox. The
+highest confirmed sequence is diagnostic, not proof of earlier deliveries.
 
 An outstanding dispatch is not resubmitted by ordinary observation. Retries need
 a known-absent probe and a native idle/terminal boundary; an unknown probe never
@@ -162,9 +163,9 @@ authorizes retry. Restored outbox entries probe before dispatch, so an already
 persisted envelope can be acknowledged without sending it again. This does not
 promise exactly-once processing or delivery across every crash window.
 
-In-flight deliveries share one promise per child/run sequence. A failed receipt
-checkpoint restores only entries removed by that acknowledgment and preserves
-newer concurrent completions. Runtime leases pin recipients through cold load,
+In-flight deliveries share one promise per communication ID. A failed receipt
+checkpoint restores only that pending envelope and preserves concurrent
+completions. Runtime leases pin recipients through cold load,
 dispatch, and insertion observation. LRU waits for a safe victim rather than
 disposing a handle still owned by an operation.
 
@@ -176,8 +177,9 @@ Persistent children live below:
 <root-session-dir>/.subagents/<root-session-id>/<child-session>.jsonl
 ```
 
-The root session stores only the V3 graph snapshot. Child transcripts remain in
-their own Pi session files. Restoring the root restores unloaded identities;
+The root stores the V3 team graph, including transcript references and bounded
+task and outcome previews. Full child output remains in its Pi session file.
+Restoring the root restores unloaded identities;
 `SessionManager.open()` is called only when a target is used again.
 
 Snapshots are version 3. Version 2 checkpoints stay readable: they migrate in
@@ -207,7 +209,8 @@ unrecoverable records falls back to an earlier usable checkpoint; an explicitly
 empty checkpoint remains authoritative. Restoration never marks a saved run as
 actively running.
 
-Snapshots carry the active branch from `SessionManager.getBranch()`.
+Children start without conversation history unless the request or role asks
+for a fork. Forks copy the active branch from `SessionManager.getBranch()`.
 `ForkProjector` applies Pi's `buildSessionProjection()` before filtering tool
 chatter and subagent communications, preserving compaction/branch summaries,
 and selecting structured user/final-assistant messages. This honors branch-relative
@@ -226,11 +229,13 @@ entries. Public `message_end` precedes SDK persistence, so its finalized message
 is included once until the SDK appends it.
 
 Snapshots retain per-physical-model usage and pricing provenance. The root
-publishes child-only cost and the live snapshot through `dashboard:subagents`;
-its footer adds that cost and prompt-token buckets to the parent's cumulative
-persisted usage. Active context occupancy remains parent-only. `/stats` and `/stats all` resolve each
-logical child's transcript once, falling back to snapshots for unavailable
-files. Root transcript caching does not freeze independently changing children.
+publishes child counts, cost, prompt-token totals, and budget state through
+`dashboard:subagents`. The GUI gets a separate compact agent listing. Neither
+update serializes the checkpoint. Active context occupancy remains parent-only.
+
+`/stats` requests the active graph for its root on demand; `/stats all` uses
+saved checkpoints. Both resolve each child's transcript once and use snapshot
+usage when the file is unavailable or older than the captured usage.
 
 ## Dashboard activity
 
@@ -243,10 +248,10 @@ scroll offset are covered; tool-result matching still scans the retained window.
 
 ## Compatibility
 
-Production requires Pi >=1.4.0 <2.0.0. Pi 1.0 starts idle custom-triggered runs
-without preparing system instructions; the extension fails closed on that host.
-The workspace's older SDK remains useful for structural tests and explicit
-characterization of this gap, not as production compatibility evidence.
+Production requires stable Pi >=1.4.0. Older hosts start idle custom-triggered
+runs without preparing system instructions. The extension disables itself on
+those hosts. The shared workspace follows npm's `latest` tag, and the tests
+reject an SDK too old to run the native integration cases.
 
 `src/core/pi-api-drift.test.ts` asserts the Pi surface this extension reads: the entry
 points it imports, the `AgentSession` methods and getters it calls, the

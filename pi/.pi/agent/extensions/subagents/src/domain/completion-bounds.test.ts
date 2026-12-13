@@ -22,7 +22,7 @@ describe('bounded completion results', () => {
         })!
         assert.equal(result.payload, 'All checks passed.')
         assert.equal(result.truncated, false)
-        assert.equal(result.fullResultRef, undefined)
+        assert.equal(result.fullResultRef, SESSION_FILE)
     })
 
     it('synthesizes a nonempty outcome for empty success', () => {

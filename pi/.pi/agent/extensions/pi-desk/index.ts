@@ -7,8 +7,9 @@
  *
  * Under pi-desk it:
  *   - forwards the `dashboard:*` event channels (model, git, subagents,
- *     background terminals, fast mode, discord) to the GUI as
- *     `setStatus("pi-desk:<channel>", <json>)`, throttled and bounded;
+ *     subagent desk/activity, goals, background terminals, fast mode, discord)
+ *     to the GUI as `setStatus("pi-desk:<channel>", <json>)`, throttled and
+ *     bounded per channel;
  *   - adds `/desk-goto` (RPC has no tree navigation command).
  *
  * It does not gate tool calls: pi-desk runs every tool without asking.
@@ -22,9 +23,12 @@ import {
     DISCORD_ACTIVITY_CHANNEL,
     FAST_MODE_CHANNEL,
     GIT_INFO_CHANNEL,
+    GOAL_CHANNEL,
     MODEL_INFO_CHANNEL,
     REFRESH_CHANNEL,
+    SUBAGENTS_DESK_CHANNEL,
     SUBAGENTS_INFO_CHANNEL,
+    SUBAGENT_ACTIVITY_CHANNEL,
 } from '../shared/dashboard-state.ts'
 import { createForwarder } from './core.ts'
 
@@ -32,6 +36,9 @@ const FORWARDED_CHANNELS = [
     MODEL_INFO_CHANNEL,
     GIT_INFO_CHANNEL,
     SUBAGENTS_INFO_CHANNEL,
+    SUBAGENTS_DESK_CHANNEL,
+    SUBAGENT_ACTIVITY_CHANNEL,
+    GOAL_CHANNEL,
     BACKGROUND_TERMINALS_CHANNEL,
     FAST_MODE_CHANNEL,
     DISCORD_ACTIVITY_CHANNEL,
@@ -72,7 +79,18 @@ export default function piDesk(pi: ExtensionAPI): void {
             const [entryId, flag] = (args ?? '').trim().split(/\s+/)
             if (!entryId) return
             await ctx.waitForIdle()
-            await ctx.navigateTree(entryId, { summarize: flag === 'summarize' })
+            const result = await ctx.navigateTree(entryId, {
+                summarize: flag === 'summarize',
+            })
+            // Some hosts return the rewound user message for the editor.
+            if (
+                !result.cancelled &&
+                'editorText' in result &&
+                typeof result.editorText === 'string' &&
+                result.editorText.length > 0
+            ) {
+                ctx.ui.setEditorText(result.editorText)
+            }
         },
     })
 }

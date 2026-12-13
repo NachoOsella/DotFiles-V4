@@ -3,19 +3,23 @@
 ## Core
 
 - Never use emojis in responses, code, comments, commit messages, documentation, or generated files.
-- Write all code, comments, documentation, commit messages, and generated project text in English when the user's does not specify a language.
+- Respond in the user's language. Write code, comments, documentation, and commit messages in English unless the user or repository uses another language.
 - Prefer the smallest clear, correct change that fully solves the task.
-- Read and understand the relevant code before editing.
 - Reuse existing code, standard library features, platform features, and installed dependencies before adding new implementations.
 - Preserve the repository's architecture, naming, formatting, error handling, and conventions unless the task requires otherwise.
 - Do not perform unrelated refactors or cleanup.
 - Follow YAGNI. Prefer simple, direct solutions over speculative abstractions, extra flexibility, boilerplate, or dependencies.
 - Make routine implementation decisions without asking. Ask only when reasonable interpretations would materially change the result.
-- For subagents prefer models like `opencode-go/deepseek-v4.1-flash` `max` depends of the task.
+- For subagents, prefer `opencode-go/deepseek-v4.1-flash` and always use `max` thinking.
+
+## Safety and verification
+
+- Do not claim something works without running it. State what was not verified.
+- Do not commit, push, or run destructive commands (rm -rf, git reset --hard, force push) without asking.
+- End with a short summary of changed files and any follow-up needed.
 
 ## Code
 
-- Write clear, concise, maintainable code with meaningful names.
 - Comment only non-obvious intent, constraints, or deliberate shortcuts.
 - Avoid unexplained domain or configuration literals. Do not extract obvious literals into pointless constants.
 - Fix shared root causes instead of patching individual symptoms.
@@ -25,8 +29,7 @@
 
 ## Tests
 
-- Do not write excessive tests.
-- Add tests for meaningful observable behavior, not incidental implementation details.
+- Add only tests that cover meaningful observable behavior. Follow the repository's existing test setup; do not introduce a test framework unprompted.
 - Avoid assertions on styling, colors, or internal structure unless they are part of the required behavior.
 - For bug fixes, prefer a focused regression test when practical.
 - Run the smallest relevant verification first, then expand when the risk justifies it.
@@ -43,18 +46,3 @@
 - Prefer concise, self-explanatory labels and headings.
 - Add supporting text only when requested or needed to prevent misunderstanding.
 - Follow existing UI patterns and avoid adding elements just to make a screen feel fuller.
-
-## Reliable file editing
-
-- Change file content only with `edit` or `write`. Never write file content through bash (`cat >`, `tee`, `sed -i`, `python` or `node` write-back, heredocs).
-- Use `read` for file contents and `grep` or `find_files` for searching. Use `cat`, `sed -n`, `head`, `tail` or `rg` in bash only when the dedicated tool cannot do the job.
-- Before editing an existing file, work from the latest file content you have actually read. Never reconstruct `oldText` from memory.
-- For the native `edit` tool, use `{ "path": "...", "edits": [{ "oldText": "...", "newText": "..." }] }`. Both text fields must be strings.
-- Copy `oldText` exactly from the latest read, preserving indentation, whitespace, blank lines, quotes, Unicode, and newlines.
-- Keep `oldText` as small as possible while still identifying exactly one location.
-- All edits in one call target the same original snapshot. Do not overlap or nest edits; merge nearby changes when appropriate.
-- If an edit fails, do not repeat the same call. For stale, missing, or ambiguous text, reread the relevant region, rebuild the edit, and retry. For schema or argument errors, correct the payload shape first.
-- Do not rely on fuzzy matching to compensate for guessed or stale `oldText`.
-- After a successful edit, inspect the returned diff. Reread only when the diff is insufficient or further edits need fresh context.
-- Use `write` only for new files or intentional full-file replacements when the complete content is known.
-- Never claim an edit succeeded unless the tool reports success.

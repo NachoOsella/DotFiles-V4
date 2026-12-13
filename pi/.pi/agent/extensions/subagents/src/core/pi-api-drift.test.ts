@@ -22,11 +22,13 @@ import {
     SessionManager,
     sessionEntryToContextMessages,
     SettingsManager,
+    VERSION,
 } from '@earendil-works/pi-coding-agent'
 import type {
     AgentSession,
     InlineExtension,
 } from '@earendil-works/pi-coding-agent'
+import { assertSupportedHost } from '../config/host-compatibility.ts'
 
 const cwd = '/tmp/pi-api-drift'
 const agentDir = mkdtempSync(join(tmpdir(), 'subagents-drift-agent-'))
@@ -82,6 +84,10 @@ function probeExtension(starts: number[]): InlineExtension {
         },
     }
 }
+
+test('the workspace Pi can run the native integration tests', () => {
+    assertSupportedHost(VERSION)
+})
 
 test('the pi entry points this extension imports are still exported', () => {
     for (const [name, value] of Object.entries({

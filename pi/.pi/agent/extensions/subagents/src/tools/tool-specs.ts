@@ -50,15 +50,17 @@ export function buildSpawnAgentParams(config: SpawnSchemaConfig) {
                 'One nonempty path segment: lowercase letters, digits, and underscores only.',
         }),
         fork_turns: Type.Optional(
-            Type.Union([
-                Type.Literal('all'),
-                Type.Literal('none'),
-                Type.String({
-                    pattern: '^[1-9][0-9]*$',
+            Type.Union(
+                [
+                    Type.Literal('all'),
+                    Type.Literal('none'),
+                    Type.String({ pattern: '^[1-9][0-9]*$' }),
+                ],
+                {
                     description:
-                        'A positive integer N for the most recent N turns.',
-                }),
-            ])
+                        'Inherit all turns, no turns, or the most recent N turns. Defaults to none unless the role specifies otherwise.',
+                }
+            )
         ),
     }
     if (!config.hideSpawnAgentMetadata) {
@@ -147,6 +149,13 @@ export interface WaitSchemaConfig {
 export function buildWaitAgentParams(config: WaitSchemaConfig) {
     return Type.Object(
         {
+            target: Type.Optional(targetSchema()),
+            task_id: Type.Optional(
+                Type.String({
+                    minLength: 1,
+                    description: 'A direct child task ID. Omit target when using task_id.',
+                })
+            ),
             timeout_ms: Type.Optional(
                 Type.Integer({
                     minimum: config.wait.minTimeoutMs,
@@ -182,6 +191,9 @@ export const ListAgentsParams = Type.Object(
                 description:
                     'Include archived agents, which keep their record but accept no work.',
             })
+        ),
+        include_task_details: Type.Optional(
+            Type.Boolean({ description: 'Include current task objectives.' })
         ),
     },
     { additionalProperties: false }
@@ -231,8 +243,23 @@ export const WaitAgentOutput = Type.Object(
         wake_reason: Type.Optional(
             Type.String({
                 description:
-                    'Why the wait ended: mailbox activity, steering input, or timeout.',
+                    'Why the wait ended: target settled, mailbox activity, steering input, or timeout.',
             })
+        ),
+        target: Type.Optional(
+            Type.Object(
+                {
+                    agent_name: Type.String(),
+                    agent_status: Type.String(),
+                    settled: Type.Boolean(),
+                    task_id: Type.Optional(Type.String()),
+                    task_status: Type.Optional(Type.String()),
+                    task_ids: Type.Optional(Type.Array(Type.String())),
+                    run_sequence: Type.Optional(Type.Number()),
+                    result_ref: Type.Optional(Type.String()),
+                },
+                { additionalProperties: false }
+            )
         ),
     },
     { additionalProperties: false }
@@ -275,7 +302,7 @@ export const ListAgentsOutput = Type.Object(
                                 task_id: Type.String(),
                                 kind: Type.String(),
                                 status: Type.String(),
-                                objective: Type.String(),
+                                objective: Type.Optional(Type.String()),
                                 run_sequence: Type.Optional(Type.Number()),
                             },
                             { additionalProperties: false }

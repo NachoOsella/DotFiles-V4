@@ -12,17 +12,25 @@ import {
     type ExtensionAPI,
 } from '@earendil-works/pi-coding-agent'
 import subagentsExtension from '../../index.ts'
+import {
+    BACKGROUND_TERMINAL_SETTLED_CHANNEL,
+    REFRESH_CHANNEL,
+    SUBAGENTS_INFO_CHANNEL,
+} from '../../../shared/dashboard-state.ts'
 import { isSupportedHostVersion } from '../config/host-compatibility.ts'
 import { SubagentCoordinator } from '../core/coordinator.ts'
 import {
     findLatestState,
     SUBAGENTS_STATE_CUSTOM_TYPE,
+    SUBAGENTS_STATE_REQUEST_CHANNEL,
+    type PersistedState,
+    type SubagentStateRequest,
 } from './session-state.ts'
 import type { PersistedSubagentStateV2 } from './schema.ts'
 
 const nativeTest = isSupportedHostVersion(VERSION) ? test : test.skip
 
-async function fixture(t: TestContext) {
+async function fixture(t: TestContext, tools = ['list_agents']) {
     const directory = mkdtempSync(join(tmpdir(), 'subagents-entry-lifecycle-'))
     const agentDir = join(directory, 'agent')
     const manager = SessionManager.create(
@@ -81,7 +89,7 @@ async function fixture(t: TestContext) {
         settingsManager,
         resourceLoader,
         sessionManager: manager,
-        tools: ['list_agents'],
+        tools,
     })
     const errors: string[] = []
     await session.bindExtensions({
@@ -115,19 +123,68 @@ async function fixture(t: TestContext) {
     return { manager, session, snapshot, emptyLeaf, teamLeaf, listed, api }
 }
 
+nativeTest('archive commands checkpoint unloaded agents without another run', async (t) => {
+    const { api, manager, session, listed } = await fixture(t)
+    const file = manager.getSessionFile()
+    assert.ok(file)
+    const savedAgent = () =>
+        findLatestState(SessionManager.open(file).getBranch())?.agents[0]
+
+    await session.prompt('/agents archive /root/reviewer')
+    assert.deepEqual(await listed(), [])
+    assert.ok(savedAgent()?.archivedAt)
+
+    const diagnostics = t.mock.method(console, 'error', () => {})
+    const append = t.mock.method(api, 'appendEntry', () => {
+        throw new Error('simulated checkpoint failure')
+    })
+    await session.prompt('/agents unarchive /root/reviewer')
+    assert.deepEqual(await listed(), [])
+    assert.ok(savedAgent()?.archivedAt)
+    assert.match(
+        String(diagnostics.mock.calls[0]?.arguments[0]),
+        /simulated checkpoint failure/
+    )
+    append.mock.restore()
+
+    await session.prompt('/agents unarchive /root/reviewer')
+    assert.deepEqual(await listed(), ['/root/reviewer'])
+    assert.equal(savedAgent()?.archivedAt, undefined)
+})
+
 nativeTest(
     'tree navigation replaces membership without keeping stale root tool handlers',
     async (t) => {
-        const { session, manager, emptyLeaf, teamLeaf, listed } =
+        const { api, session, manager, emptyLeaf, teamLeaf, listed } =
             await fixture(t)
+        let dashboardUpdate: unknown
+        const stop = api.events.on(SUBAGENTS_INFO_CHANNEL, (next) => {
+            dashboardUpdate = next
+        })
+        t.after(stop)
+        api.events.emit(REFRESH_CHANNEL, undefined)
+        assert.ok(dashboardUpdate && typeof dashboardUpdate === 'object')
+        assert.equal('snapshot' in dashboardUpdate, false)
+
+        const livePaths = () => {
+            let state: PersistedState | undefined
+            api.events.emit(SUBAGENTS_STATE_REQUEST_CHANNEL, {
+                rootSessionId: manager.getSessionId(),
+                respond: (current) => { state = current },
+            } satisfies SubagentStateRequest)
+            return state?.agents.map((agent) => agent.path)
+        }
         assert.deepEqual(await listed(), ['/root/reviewer'])
+        assert.deepEqual(livePaths(), ['/root/reviewer'])
 
         await session.navigateTree(emptyLeaf)
         assert.deepEqual(await listed(), [])
+        assert.deepEqual(livePaths(), [])
         assert.equal(findLatestState(manager.getBranch()), undefined)
 
         await session.navigateTree(teamLeaf)
         assert.deepEqual(await listed(), ['/root/reviewer'])
+        assert.deepEqual(livePaths(), ['/root/reviewer'])
     }
 )
 
@@ -173,7 +230,7 @@ nativeTest(
         const { session, manager } = await fixture(t)
         await session.extensionRunner.emit({
             type: 'agent_settled',
-            outcome: 'completed',
+            aborted: false,
         })
         const first = manager
             .getEntries()
@@ -184,7 +241,7 @@ nativeTest(
             ).length
         await session.extensionRunner.emit({
             type: 'agent_settled',
-            outcome: 'completed',
+            aborted: false,
         })
         const second = manager
             .getEntries()
@@ -290,3 +347,19 @@ nativeTest(
         )
     }
 )
+
+nativeTest('a settled background terminal ends a blocked wait_agent', async (t) => {
+    const { session, api } = await fixture(t, ['list_agents', 'wait_agent'])
+    const tool = session.agent.state.tools.find(
+        (item) => item.name === 'wait_agent'
+    )
+    assert.ok(tool)
+    const waiting = tool.execute('entry-wait', { timeout_ms: 60_000 })
+    // Let the wait subscribe before the terminal settles.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    api.events.emit(BACKGROUND_TERMINAL_SETTLED_CHANNEL, { id: 'bt-1' })
+    const result = await waiting
+    const details = result.details as { timed_out: boolean; wake_reason?: string }
+    assert.equal(details.timed_out, false)
+    assert.equal(details.wake_reason, 'steer')
+})

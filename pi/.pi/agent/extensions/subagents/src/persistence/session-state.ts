@@ -11,6 +11,14 @@ export const SUBAGENT_META_CUSTOM_TYPE = 'subagents-v3-agent-meta'
 
 export type PersistedState = PersistedSubagentStateV3
 
+export const SUBAGENTS_STATE_REQUEST_CHANNEL = 'subagents:state-request'
+
+/** Read the active graph on demand; the event handler replies synchronously. */
+export interface SubagentStateRequest {
+    readonly rootSessionId: string
+    readonly respond: (state: PersistedState) => void
+}
+
 /** Parsed snapshot plus whether reading it changed the saved shape. */
 export interface PersistedStateRead {
     readonly state: PersistedState

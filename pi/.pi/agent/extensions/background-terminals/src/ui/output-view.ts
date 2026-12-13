@@ -35,17 +35,27 @@ export function sanitizeText(text: string) {
     .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "");
 }
 
+/** Sanitize one line, keeping only the final state of carriage-return
+ * progress updates (npm, cargo). */
+function cleanLine(raw: string) {
+  const segments = raw.split("\r");
+  const finalSegment = segments.at(-1) ?? "";
+  const lastSegment =
+    finalSegment || [...segments].reverse().find((segment) => segment) || "";
+  return sanitizeText(lastSegment);
+}
+
+/** Plain text for the model: no ANSI codes or progress-bar redraws. */
+export function cleanOutputText(text: string) {
+  return text.split("\n").map(cleanLine).join("\n");
+}
+
 /** Split, sanitize, and wrap a stream's text into display lines. */
 export function buildOutputLines(text: string, width: number) {
   const safeWidth = Math.max(10, width);
   const out: string[] = [];
   for (const raw of text.split("\n")) {
-    // Carriage-return progress lines (npm, cargo): keep only the final state.
-    const segments = raw.split("\r");
-    const finalSegment = segments.at(-1) ?? "";
-    const lastSegment =
-      finalSegment || [...segments].reverse().find((segment) => segment) || "";
-    const clean = sanitizeText(lastSegment);
+    const clean = cleanLine(raw);
     if (clean.length === 0) {
       out.push("");
       continue;
