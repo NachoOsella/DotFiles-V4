@@ -10,6 +10,8 @@ ModuleButton {
 
     implicitWidth: 28
     horizontalPadding: 0
+    // Last module: the screen's right edge opens it too.
+    extendRight: Settings.barPadding
     active: PopupManager.isRoot("power", screenName)
 
     Icon {

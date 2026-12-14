@@ -18,6 +18,9 @@ Item {
     property alias pressed: pointer.pressed
     property alias acceptedButtons: pointer.acceptedButtons
     property alias chip: chip
+    // Extra hit area past the chip, for modules at the screen edges.
+    property int extendLeft: 0
+    property int extendRight: 0
     readonly property real contentWidth: content.implicitWidth
     // Colour for icons and text inside the chip, matching its state.
     readonly property color accentColor: active ? Theme.accent : tone === "crit" ? Theme.critical : tone === "warn" ? Theme.warning : Theme.fg0
@@ -68,6 +71,8 @@ Item {
     MouseArea {
         id: pointer
         anchors.fill: parent
+        anchors.leftMargin: -root.extendLeft
+        anchors.rightMargin: -root.extendRight
         enabled: root.interactive
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton

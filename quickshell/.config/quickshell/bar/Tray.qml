@@ -22,14 +22,21 @@ Item {
         Repeater {
             model: SystemTray.items
 
-            delegate: Rectangle {
+            // Full bar height so the top edge of the screen is clickable; the chip is drawn inside.
+            delegate: Item {
                 id: trayDelegate
 
                 required property var modelData
                 width: 26
-                height: Settings.chipHeight
-                radius: Theme.radius
-                color: pointer.pressed ? Theme.pressed : pointer.containsMouse ? Theme.hover : Theme.transparent
+                height: Settings.barHeight
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    height: Settings.chipHeight
+                    radius: Theme.radius
+                    color: pointer.pressed ? Theme.pressed : pointer.containsMouse ? Theme.hover : Theme.transparent
+                }
 
                 IconImage {
                     anchors.centerIn: parent
