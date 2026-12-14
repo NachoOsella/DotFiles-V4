@@ -2,9 +2,9 @@ import QtQuick
 import "../config"
 
 StyledText {
-    color: Theme.grey0
+    color: Theme.grey1
     font.pixelSize: Theme.caption
-    font.weight: Font.Bold
-    font.letterSpacing: 1
+    font.weight: Font.DemiBold
+    font.letterSpacing: 0.7
     font.capitalization: Font.AllUppercase
 }

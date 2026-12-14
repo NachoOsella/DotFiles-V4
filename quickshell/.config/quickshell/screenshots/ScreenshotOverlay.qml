@@ -272,6 +272,7 @@ PanelWindow {
         width: sizeLabel.implicitWidth + 16
         height: 26
         color: Theme.surface
+        radius: Theme.radius
         border.width: 1
         border.color: Theme.border
 
@@ -334,6 +335,7 @@ PanelWindow {
         width: toolbar.implicitWidth + 12
         height: toolbar.implicitHeight + 12
         color: Theme.surface
+        radius: Theme.radius
         border.width: 1
         border.color: Theme.border
 
@@ -406,6 +408,7 @@ PanelWindow {
         width: hints.implicitWidth + 24
         height: 30
         color: Theme.surface
+        radius: Theme.radius
         border.width: 1
         border.color: Theme.border
 

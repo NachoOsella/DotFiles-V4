@@ -1,41 +1,36 @@
 import QtQuick
-import Quickshell
 import "../components"
 import "../config"
 import "../services"
 
-// Only visible under memory pressure; the popup lists the heaviest programs.
+// Only visible under memory pressure; opens the System menu sorted by memory.
 ModuleButton {
     id: root
 
-    property var memoryPopup
+    required property string screenName
 
     visible: SystemService.memoryPercentage >= Settings.memoryWarningRatio
     implicitWidth: visible ? contentWidth + horizontalPadding * 2 : 0
-
-    onHoveredChanged: {
-        if (memoryPopup)
-            memoryPopup.setAnchorHovered(hovered);
-    }
+    active: PopupManager.isRoot("system", screenName)
+    tone: active ? "" : SystemService.memoryPercentage >= 0.9 ? "crit" : "warn"
 
     Icon {
-        text: "\uefc5"
-        color: Theme.warning
+        text: ""
+        color: root.accentColor
         font.pixelSize: Theme.barIcon
     }
 
     FixedText {
         text: Math.round(SystemService.memoryPercentage * 100) + "%"
         reserve: "100%"
-        color: Theme.warning
+        color: root.textColor
         font.pixelSize: Theme.barText
     }
 
     onClicked: function(mouse) {
         if (mouse.button !== Qt.LeftButton)
             return;
-        if (memoryPopup)
-            memoryPopup.hide();
-        Quickshell.execDetached(["kitty", "-e", "btop"]);
+        SystemService.processSort = "memory";
+        PopupManager.toggle("system", screenName);
     }
 }

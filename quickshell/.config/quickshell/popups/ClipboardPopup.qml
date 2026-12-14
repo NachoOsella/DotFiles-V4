@@ -12,7 +12,7 @@ PopupSurface {
     id: root
 
     popupName: "clipboard"
-    surfaceWidth: 500
+    surfaceWidth: 540
     needsKeyboardFocus: true
     property int selectedIndex: 0
     readonly property var filtered: {
@@ -30,19 +30,21 @@ PopupSurface {
 
     PopupHeader {
         title: "Clipboard"
-        detail: ClipboardService.entries.length > 0 ? ClipboardService.entries.length.toString() : ""
+        detail: ClipboardService.entries.length > 0 ? ClipboardService.entries.length + " items" : ""
 
-        IconButton {
+        TextButton {
             visible: ClipboardService.entries.length > 0
-            icon: "󰎟"
+            anchors.verticalCenter: parent.verticalCenter
+            label: "Clear all"
             onClicked: ClipboardService.clear()
         }
     }
 
     Rectangle {
         width: parent.width
-        height: 38
-        color: Theme.bg0
+        height: 34
+        radius: Theme.radius
+        color: Theme.bg1
         border.width: 1
         border.color: searchInput.activeFocus ? Theme.accent : Theme.border
 
@@ -81,7 +83,7 @@ PopupSurface {
             StyledText {
                 visible: searchInput.text.length === 0
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Search"
+                text: "Search clipboard"
                 color: Theme.grey0
             }
         }
@@ -116,24 +118,18 @@ PopupSurface {
             readonly property bool current: index === root.selectedIndex
 
             width: list.width
-            height: modelData.image ? 76 : 38
-            color: current ? Theme.hover : pointer.containsMouse ? Theme.raised : Theme.transparent
-
-            Rectangle {
-                visible: item.current
-                width: 2
-                height: parent.height
-                color: Theme.accent
-            }
+            height: modelData.image ? 72 : 34
+            radius: Theme.radius
+            color: current ? Theme.activeFill : pointer.containsMouse ? Theme.bg1 : Theme.transparent
 
             Image {
                 id: preview
                 visible: item.modelData.image
                 anchors.left: parent.left
-                anchors.leftMargin: 12
+                anchors.leftMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                width: 88
-                height: 60
+                width: 84
+                height: 56
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 sourceSize.width: 176
@@ -157,13 +153,13 @@ PopupSurface {
 
             StyledText {
                 anchors.left: item.modelData.image ? preview.right : parent.left
-                anchors.leftMargin: 12
+                anchors.leftMargin: 10
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 text: item.modelData.text
                 color: item.modelData.image ? Theme.grey1 : item.current ? Theme.fg1 : Theme.fg0
-                font.pixelSize: item.modelData.image ? Theme.label : Theme.body
+                font.pixelSize: item.modelData.image ? Theme.caption : Theme.label
             }
 
             MouseArea {
@@ -185,9 +181,8 @@ PopupSurface {
     StyledText {
         width: parent.width
         text: "Enter paste  ·  Del remove  ·  Esc close"
-        color: Theme.bg4
+        color: Theme.grey0
         font.pixelSize: Theme.caption
-        horizontalAlignment: Text.AlignHCenter
     }
 
     onShownChanged: {

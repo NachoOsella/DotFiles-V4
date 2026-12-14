@@ -4,12 +4,13 @@ import Quickshell.Hyprland
 import "../components"
 import "../config"
 
+// Workspace chips: focused is tinted green, urgent red; empty ones stay faint.
 Item {
     id: root
 
     readonly property int persistentCount: Quickshell.screens.length > 1 ? Settings.persistentWorkspacesDual : Settings.persistentWorkspaces
 
-    implicitWidth: workspaceRow.implicitWidth + 6
+    implicitWidth: workspaceRow.implicitWidth
     implicitHeight: Settings.barHeight
 
     function workspaceById(workspaceId: int): var {
@@ -18,13 +19,13 @@ Item {
 
     Row {
         id: workspaceRow
-        anchors.centerIn: parent
-        height: parent.height
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 2
 
         Repeater {
             model: Settings.workspaceCount
 
-            delegate: Item {
+            delegate: Rectangle {
                 id: workspaceButton
 
                 required property int index
@@ -37,29 +38,28 @@ Item {
 
                 // Beyond the persistent range, show a workspace only while it has windows or is on screen.
                 visible: workspaceId <= root.persistentCount || occupied || active || urgent
-                width: 28
-                height: workspaceRow.height
+                width: 24
+                height: Settings.chipHeight
+                radius: Theme.radius
+                color: urgent ? Theme.critFill
+                    : focused ? Theme.activeFill
+                    : pointer.pressed ? Theme.pressed
+                    : pointer.containsMouse ? Theme.hover : Theme.transparent
 
-                Rectangle {
-                    anchors.fill: parent
-                    color: pointer.pressed ? Theme.pressed
-                        : pointer.containsMouse ? Theme.hover : Theme.transparent
-
-                    Behavior on color {
-                        ColorAnimation { duration: Settings.animationFast; easing.type: Easing.OutCubic }
-                    }
+                Behavior on color {
+                    ColorAnimation { duration: Settings.animationFast; easing.type: Easing.OutCubic }
                 }
 
                 StyledText {
                     anchors.fill: parent
                     horizontalAlignment: Text.AlignHCenter
                     text: workspaceButton.workspaceId
-                    // Focused stands out by color alone; the other monitor's visible workspace stays a step above occupied.
+                    // The other monitor's visible workspace stays a step above occupied.
                     color: workspaceButton.urgent ? Theme.critical
                         : workspaceButton.focused ? Theme.accent
                         : workspaceButton.active ? Theme.fg0
                         : workspaceButton.occupied ? Theme.grey1 : Theme.bg4
-                    font.pixelSize: Theme.body
+                    font.pixelSize: Theme.barText
                     font.weight: workspaceButton.focused ? Font.Bold : Font.Normal
 
                     Behavior on color {

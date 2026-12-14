@@ -10,38 +10,49 @@ PopupSurface {
     id: root
 
     popupName: "notifications"
-    surfaceWidth: 460
 
     PopupHeader {
         title: "Notifications"
-        detail: NotificationService.count > 0 ? NotificationService.count.toString() : ""
+        detail: NotificationService.count > 0 ? NotificationService.count + " unread" : ""
 
-        IconButton {
-            icon: NotificationService.doNotDisturb ? "󰂛" : "󰂚"
-            selected: NotificationService.doNotDisturb
-            onClicked: NotificationService.doNotDisturb = !NotificationService.doNotDisturb
+        TextButton {
+            visible: NotificationService.count > 0
+            anchors.verticalCenter: parent.verticalCenter
+            label: "Clear all"
+            onClicked: NotificationService.clearAll()
         }
 
-        IconButton {
-            visible: NotificationService.count > 0
-            icon: "󰎟"
-            onClicked: NotificationService.clearAll()
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            leftPadding: 4
+            text: "DND"
+            color: Theme.grey1
+            font.pixelSize: Theme.caption
+        }
+
+        Item {
+            width: 42
+            height: 28
+
+            Switch {
+                anchors.centerIn: parent
+                checked: NotificationService.doNotDisturb
+                onToggled: NotificationService.doNotDisturb = !NotificationService.doNotDisturb
+            }
         }
     }
 
-    StyledText {
+    EmptyState {
         visible: NotificationService.count === 0
-        width: parent.width
-        height: 80
-        text: NotificationService.doNotDisturb ? "Do not disturb is on" : "No notifications"
-        color: Theme.grey0
-        horizontalAlignment: Text.AlignHCenter
+        icon: NotificationService.doNotDisturb ? "󰂛" : "󰂚"
+        title: "All caught up"
+        detail: NotificationService.doNotDisturb ? "Do not disturb is on. New notifications wait here." : "New notifications show up here."
     }
 
     Flickable {
         visible: NotificationService.count > 0
         width: parent.width
-        height: Math.min(520, groupColumn.implicitHeight)
+        height: Math.min(560, groupColumn.implicitHeight + 2)
         contentWidth: width
         contentHeight: groupColumn.implicitHeight
         clip: true
@@ -50,7 +61,7 @@ PopupSurface {
         Column {
             id: groupColumn
             width: parent.width
-            spacing: 14
+            spacing: 8
 
             Repeater {
                 model: NotificationService.groups
@@ -62,22 +73,16 @@ PopupSurface {
                     width: groupColumn.width
                     spacing: 6
 
-                    Item {
+                    SectionHeader {
                         width: parent.width
-                        height: 22
-
-                        SectionLabel {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: group.modelData.appName + (group.modelData.entries.length > 1 ? "  " + group.modelData.entries.length : "")
-                        }
+                        text: group.modelData.appName
+                        note: String(group.modelData.entries.length)
 
                         IconButton {
-                            anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             icon: "󰅖"
                             buttonHeight: 22
-                            iconSize: Theme.label
+                            iconSize: 13
                             onClicked: NotificationService.dismissGroup(group.modelData.appName)
                         }
                     }

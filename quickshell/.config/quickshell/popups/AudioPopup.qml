@@ -1,143 +1,167 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import "../components"
 import "../config"
 import "../services"
 
+// Sound: output and input devices with their levels, then per-application volume.
 PopupSurface {
     id: root
 
-    popupName: "audio"
-    surfaceWidth: 460
+    popupName: "sound"
 
-    component VolumeRow: Item {
-        id: volumeRow
+    function deviceIcon(node: var, input: bool): string {
+        const text = ((node.description || "") + " " + (node.name || "")).toLowerCase();
+        if (text.indexOf("bluez") >= 0 || text.indexOf("headset") >= 0 || text.indexOf("headphone") >= 0)
+            return "󰋋";
+        if (text.indexOf("hdmi") >= 0 || text.indexOf("displayport") >= 0)
+            return "󰡁";
+        return input ? "󰍬" : "󰓃";
+    }
 
-        property string icon
-        property string label
-        property real value
-        property real to: 1
-        property bool muted: false
-        property bool enabled: true
+    function deviceKind(node: var): string {
+        const name = (node.name || "").toLowerCase();
+        if (name.indexOf("bluez") >= 0)
+            return "Bluetooth";
+        if (name.indexOf("usb") >= 0)
+            return "USB";
+        if (name.indexOf("hdmi") >= 0)
+            return "HDMI";
+        return "Built-in";
+    }
 
-        signal moved(real value)
-        signal iconClicked()
-
-        width: parent.width
-        height: 56
+    PopupHeader {
+        title: "Sound"
+        detail: "PipeWire"
 
         IconButton {
-            id: rowIcon
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            icon: volumeRow.icon
-            foreground: volumeRow.muted ? Theme.warning : Theme.fg0
-            onClicked: volumeRow.iconClicked()
-        }
-
-        StyledText {
-            anchors.left: rowIcon.right
-            anchors.leftMargin: 8
-            anchors.right: rowValue.left
-            anchors.rightMargin: 8
-            anchors.top: parent.top
-            anchors.topMargin: 4
-            text: volumeRow.label
-            color: Theme.fg0
-            font.pixelSize: Theme.label
-        }
-
-        StyledText {
-            id: rowValue
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.topMargin: 4
-            text: volumeRow.muted ? "mute" : Math.round(volumeRow.value * 100) + "%"
-            color: volumeRow.muted ? Theme.warning : Theme.grey1
-            font.pixelSize: Theme.label
-        }
-
-        StyledSlider {
-            anchors.left: rowIcon.right
-            anchors.leftMargin: 8
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 4
-            value: volumeRow.value
-            to: volumeRow.to
-            accent: volumeRow.muted ? Theme.grey0 : volumeRow.value > 1 ? Theme.warning : Theme.accent
-            enabled: volumeRow.enabled
-            onMoved: value => volumeRow.moved(value)
+            icon: "󰒓"
+            onClicked: {
+                PopupManager.close();
+                Quickshell.execDetached(["pavucontrol"]);
+            }
         }
     }
 
-    PopupHeader { title: "Audio" }
+    SectionHeader { text: "Output" }
 
-    VolumeRow {
+    FillSlider {
+        width: parent.width
         icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
-        label: AudioService.sinkReady ? AudioService.nodeLabel(AudioService.sink) : "No output"
+        iconClickable: true
+        label: "Volume"
+        valueText: AudioService.muted ? "mute" : Math.round(AudioService.volume * 100) + "%"
         value: AudioService.volume
         to: 1.5
+        overAt: 1.0
         muted: AudioService.muted
         enabled: AudioService.sinkReady
         onIconClicked: AudioService.toggleMute()
         onMoved: value => AudioService.setVolume(value)
     }
 
-    VolumeRow {
-        visible: AudioService.sourceReady
-        icon: AudioService.microphoneMuted ? "󰍭" : "󰍬"
-        label: AudioService.nodeLabel(AudioService.source)
-        value: AudioService.microphoneVolume
-        muted: AudioService.microphoneMuted
-        onIconClicked: AudioService.toggleMicrophoneMute()
-        onMoved: value => AudioService.setNodeVolume(AudioService.source, value)
-    }
-
     Column {
-        visible: AudioService.outputNodes.length > 1
         width: parent.width
         spacing: 2
-
-        SectionLabel { text: "Output"; bottomPadding: 4 }
 
         Repeater {
             model: AudioService.outputNodes
 
             delegate: PopupRow {
                 required property var modelData
+                readonly property bool isDefault: modelData === AudioService.sink
                 width: parent.width
-                icon: "󰓃"
+                icon: root.deviceIcon(modelData, false)
                 label: AudioService.nodeLabel(modelData)
-                selected: modelData === AudioService.sink
-                interactive: modelData !== AudioService.sink
+                sublabel: root.deviceKind(modelData)
+                detail: isDefault ? "Default" : ""
+                hoverDetail: isDefault ? "" : "Use"
+                selected: isDefault
+                interactive: !isDefault
                 onClicked: AudioService.setDefaultOutput(modelData)
             }
         }
     }
 
+    SectionHeader {
+        text: "Input"
+        note: AudioService.captureSummary.length > 0 ? "used by " + AudioService.captureSummary : ""
+    }
+
+    FillSlider {
+        visible: AudioService.sourceReady
+        width: parent.width
+        icon: AudioService.microphoneMuted ? "󰍭" : "󰍬"
+        iconClickable: true
+        label: "Microphone"
+        valueText: AudioService.microphoneMuted ? "mute" : Math.round(AudioService.microphoneVolume * 100) + "%"
+        value: AudioService.microphoneVolume
+        to: 1.5
+        overAt: 1.0
+        muted: AudioService.microphoneMuted
+        onIconClicked: AudioService.toggleMicrophoneMute()
+        onMoved: value => AudioService.setMicrophoneVolume(value)
+    }
+
+    Column {
+        width: parent.width
+        spacing: 2
+
+        Repeater {
+            model: AudioService.inputNodes
+
+            delegate: PopupRow {
+                required property var modelData
+                readonly property bool isDefault: modelData === AudioService.source
+                width: parent.width
+                icon: root.deviceIcon(modelData, true)
+                label: AudioService.nodeLabel(modelData)
+                sublabel: root.deviceKind(modelData)
+                detail: isDefault ? "Default" : ""
+                hoverDetail: isDefault ? "" : "Use"
+                selected: isDefault
+                interactive: !isDefault
+                onClicked: AudioService.setDefaultInput(modelData)
+            }
+        }
+    }
+
+    SectionHeader {
+        visible: AudioService.streamNodes.length > 0
+        text: "Applications"
+        note: AudioService.streamNodes.length + (AudioService.streamNodes.length === 1 ? " stream" : " streams")
+    }
+
     Column {
         visible: AudioService.streamNodes.length > 0
         width: parent.width
-        spacing: 0
-
-        SectionLabel { text: "Applications"; bottomPadding: 4 }
+        spacing: Settings.gap
+        bottomPadding: 2
 
         Repeater {
             model: AudioService.streamNodes
 
-            delegate: VolumeRow {
+            delegate: FillSlider {
                 required property var modelData
-                icon: "󰎈"
+                readonly property bool ready: modelData.ready && modelData.audio !== null
+                readonly property bool streamMuted: ready && modelData.audio.muted
+                readonly property real streamVolume: ready ? modelData.audio.volume : 0
+                width: parent.width
+                height: 28
+                icon: streamMuted ? "󰖁" : "󰎈"
+                iconClickable: true
                 label: AudioService.streamLabel(modelData)
-                value: modelData.ready && modelData.audio ? modelData.audio.volume : 0
-                muted: modelData.ready && modelData.audio ? modelData.audio.muted : false
-                enabled: modelData.ready && modelData.audio !== null
-                onIconClicked: {
-                    if (modelData.audio)
-                        modelData.audio.muted = !modelData.audio.muted;
-                }
+                readonly property string mediaName: modelData.properties["media.name"] || ""
+                sublabel: mediaName.toLowerCase() === label.toLowerCase() ? "" : mediaName
+                valueText: streamMuted ? "mute" : Math.round(streamVolume * 100) + "%"
+                value: streamVolume
+                to: 1.5
+                overAt: 1.0
+                muted: streamMuted
+                enabled: ready
+                onIconClicked: AudioService.toggleNodeMute(modelData)
                 onMoved: value => AudioService.setNodeVolume(modelData, value)
             }
         }

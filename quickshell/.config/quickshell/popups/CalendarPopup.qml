@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import "../components"
 import "../config"
+import "../services"
 
 PopupSurface {
     id: root
@@ -30,86 +31,72 @@ PopupSurface {
         precision: SystemClock.Minutes
     }
 
-    Column {
-        width: parent.width
-        spacing: 2
+    PopupHeader {
+        title: Qt.formatDate(root.displayedMonth, "MMMM yyyy")
+        detail: "week " + root.isoWeek(root.today)
 
-        StyledText {
-            text: Qt.formatDate(root.today, "dddd")
-            color: Theme.grey1
-            font.pixelSize: Theme.label
+        TextButton {
+            visible: root.monthOffset !== 0
+            anchors.verticalCenter: parent.verticalCenter
+            label: "Today"
+            onClicked: root.monthOffset = 0
         }
 
-        StyledText {
-            text: Qt.formatDate(root.today, "d MMMM yyyy")
-            color: Theme.fg1
-            font.pixelSize: Theme.title
-            font.weight: Font.Bold
+        IconButton {
+            icon: "󰅁"
+            onClicked: root.monthOffset--
+        }
+
+        IconButton {
+            icon: "󰅂"
+            onClicked: root.monthOffset++
         }
     }
 
-    Separator { width: parent.width }
-
     Item {
         width: parent.width
-        height: 30
+        height: 32
 
         StyledText {
+            id: timeText
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDate(root.displayedMonth, "MMMM yyyy")
-            color: Theme.fg0
-            font.weight: Font.DemiBold
+            text: Qt.formatTime(root.today, "HH:mm")
+            color: Theme.fg1
+            font.pixelSize: 28
+            font.weight: Font.Bold
         }
 
-        Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-
-            IconButton {
-                visible: root.monthOffset !== 0
-                icon: "󰃭"
-                onClicked: root.monthOffset = 0
-            }
-
-            IconButton {
-                icon: "󰅁"
-                onClicked: root.monthOffset--
-            }
-
-            IconButton {
-                icon: "󰅂"
-                onClicked: root.monthOffset++
-            }
+        StyledText {
+            anchors.left: timeText.right
+            anchors.leftMargin: 10
+            anchors.baseline: timeText.baseline
+            text: Qt.formatDate(root.today, "dddd, d MMMM")
+            color: Theme.grey2
         }
     }
 
     Grid {
         id: calendarGrid
 
-        readonly property real cellWidth: (width - 24) / 7
+        readonly property real cellWidth: (width - 26 - 2 * 7) / 7
 
         width: parent.width
         columns: 8
+        columnSpacing: 2
+        rowSpacing: 2
 
-        StyledText {
-            width: 24
-            height: 26
-            text: "Wk"
-            color: Theme.bg4
-            font.pixelSize: Theme.caption
-        }
+        Item { width: 26; height: 22 }
 
         Repeater {
             model: root.weekdayNames
 
             delegate: StyledText {
-                required property int index
                 required property string modelData
                 width: calendarGrid.cellWidth
-                height: 26
+                height: 22
                 text: modelData
-                color: index >= 5 ? Theme.grey0 : Theme.grey1
+                color: Theme.grey0
                 font.pixelSize: Theme.caption
                 horizontalAlignment: Text.AlignHCenter
             }
@@ -118,38 +105,49 @@ PopupSurface {
         Repeater {
             model: root.weekRows * 8
 
-            delegate: Item {
+            delegate: Rectangle {
                 id: cell
 
                 required property int index
                 readonly property int row: Math.floor(index / 8)
                 readonly property int column: index % 8
                 readonly property bool weekCell: column === 0
-                readonly property int dayNumber: row * 7 + column - root.firstDay
-                readonly property bool validDay: !weekCell && dayNumber >= 1 && dayNumber <= root.daysInMonth
-                readonly property bool isToday: validDay && root.monthOffset === 0 && dayNumber === root.today.getDate()
+                readonly property date day: new Date(root.displayedMonth.getFullYear(), root.displayedMonth.getMonth(), 1 - root.firstDay + row * 7 + Math.max(0, column - 1))
+                readonly property bool inMonth: day.getMonth() === root.displayedMonth.getMonth()
+                readonly property bool isToday: !weekCell && day.toDateString() === root.today.toDateString()
+                readonly property bool currentWeek: weekCell && root.monthOffset === 0 && root.isoWeek(day) === root.isoWeek(root.today)
 
-                width: weekCell ? 24 : calendarGrid.cellWidth
-                height: 36
-
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    visible: cell.isToday
-                    color: Theme.accent
-                }
+                width: weekCell ? 26 : calendarGrid.cellWidth
+                height: 30
+                radius: Theme.radius
+                color: isToday ? (pointer.containsMouse ? Theme.activeFillHover : Theme.activeFill)
+                    : !weekCell && pointer.containsMouse ? Theme.bg1 : Theme.transparent
 
                 StyledText {
                     anchors.centerIn: parent
-                    text: cell.weekCell
-                        ? root.isoWeek(new Date(root.displayedMonth.getFullYear(), root.displayedMonth.getMonth(), Math.max(1, cell.row * 7 - root.firstDay + 1)))
-                        : cell.validDay ? cell.dayNumber : ""
-                    color: cell.weekCell ? Theme.bg4 : cell.isToday ? Theme.bg0 : cell.column >= 6 ? Theme.grey1 : Theme.fg0
+                    text: cell.weekCell ? root.isoWeek(cell.day) : cell.day.getDate()
+                    color: cell.weekCell ? (cell.currentWeek ? Theme.accent : Theme.grey0)
+                        : cell.isToday ? Theme.accent
+                        : !cell.inMonth ? Theme.bg4
+                        : cell.column >= 6 ? Theme.grey1 : Theme.fg0
                     font.pixelSize: cell.weekCell ? Theme.caption : Theme.body
                     font.weight: cell.isToday ? Font.Bold : Font.Normal
                 }
+
+                MouseArea {
+                    id: pointer
+                    anchors.fill: parent
+                    hoverEnabled: !cell.weekCell
+                }
             }
         }
+    }
+
+    LinkRow {
+        icon: NotificationService.doNotDisturb ? "󰂛" : "󰂚"
+        label: NotificationService.count > 0 ? NotificationService.count + (NotificationService.count === 1 ? " notification" : " notifications") : "No notifications"
+        detail: NotificationService.doNotDisturb ? "Do not disturb" : ""
+        onClicked: PopupManager.push("notifications")
     }
 
     onShownChanged: monthOffset = 0

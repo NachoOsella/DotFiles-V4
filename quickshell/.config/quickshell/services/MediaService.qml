@@ -23,6 +23,37 @@ Singleton {
     readonly property bool spotifyPlayer: player !== null && isSpotifyPlayer(player)
     readonly property string artUrl: available ? player.trackArtUrl : ""
     readonly property string icon: spotifyPlayer ? "" : "󰎈"
+    // MPRIS does not push position updates, so it is polled once a second while something plays.
+    property real position: 0
+    readonly property real length: available && player.lengthSupported ? player.length : 0
+    readonly property real progress: length > 0 ? Math.max(0, Math.min(1, position / length)) : -1
+
+    function syncPosition(): void {
+        position = player && player.positionSupported ? player.position : 0;
+    }
+
+    function formatTime(seconds: real): string {
+        if (!Number.isFinite(seconds) || seconds < 0)
+            return "-:--";
+        const total = Math.floor(seconds);
+        return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+    }
+
+    onPlayerChanged: syncPosition()
+
+    Timer {
+        interval: 1000
+        repeat: true
+        triggeredOnStart: true
+        running: root.playing
+        onTriggered: root.syncPosition()
+    }
+
+    Connections {
+        target: root.player
+        function onPositionChanged(): void { root.syncPosition(); }
+        function onTrackChanged(): void { root.syncPosition(); }
+    }
 
     function isSpotifyPlayer(candidate: var): bool {
         if (!candidate)
@@ -73,8 +104,10 @@ Singleton {
             : player.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None;
     }
 
-    function seek(position: real): void {
-        if (player && player.canSeek && player.positionSupported)
-            player.position = Math.max(0, Math.min(player.length, position));
+    function seek(target: real): void {
+        if (!player || !player.canSeek || !player.positionSupported)
+            return;
+        player.position = Math.max(0, Math.min(player.length, target));
+        root.position = Math.max(0, Math.min(root.length, target));
     }
 }

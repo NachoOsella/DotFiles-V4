@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Services.UPower
+import Quickshell.Bluetooth
 import "../components"
 import "../config"
 import "../services"
@@ -10,72 +10,117 @@ PopupSurface {
     id: root
 
     popupName: "bluetooth"
-    surfaceWidth: 440
-
-    // Peripheral batteries reported by UPower (mice, keyboards, headsets).
-    readonly property var peripherals: UPower.devices.values.filter(device => device.ready && !device.isLaptopBattery && device.isPresent && device.percentage > 0)
 
     PopupHeader {
         title: "Bluetooth"
-        detail: BluetoothService.connectedDevices.length > 0 ? BluetoothService.connectedDevices.length + " connected" : ""
+        detail: !BluetoothService.available ? "unavailable" : !BluetoothService.enabled ? "off"
+            : (BluetoothService.adapter.name || "adapter") + (BluetoothService.adapter.discoverable ? " · visible" : "")
 
         IconButton {
-            icon: BluetoothService.enabled ? "󰂯" : "󰂲"
-            selected: BluetoothService.enabled
-            enabled: BluetoothService.available
-            onClicked: BluetoothService.toggle()
+            visible: BluetoothService.enabled
+            icon: "󰑓"
+            selected: BluetoothService.discovering
+            onClicked: BluetoothService.toggleDiscovery()
+        }
+
+        Item {
+            width: 42
+            height: 28
+
+            Switch {
+                anchors.centerIn: parent
+                checked: BluetoothService.enabled
+                enabled: BluetoothService.available
+                onToggled: BluetoothService.toggle()
+            }
         }
     }
 
+    EmptyState {
+        visible: !BluetoothService.enabled
+        icon: "󰂲"
+        title: BluetoothService.available ? "Bluetooth is off" : "Bluetooth unavailable"
+        detail: BluetoothService.available ? "Paired devices reconnect when you turn it on." : "No adapter found."
+    }
+
+    SectionHeader {
+        visible: BluetoothService.enabled
+        text: "Connected"
+        note: String(BluetoothService.connectedDevices.length)
+    }
+
     StyledText {
-        visible: !BluetoothService.available || !BluetoothService.enabled || BluetoothService.devices.length === 0
+        visible: BluetoothService.enabled && BluetoothService.connectedDevices.length === 0
         width: parent.width
-        height: 40
-        text: !BluetoothService.available ? "Bluetooth unavailable" : !BluetoothService.enabled ? "Bluetooth is off" : "No paired devices"
-        color: Theme.grey0
-        horizontalAlignment: Text.AlignHCenter
+        text: "No devices connected."
+        color: Theme.grey1
+        font.pixelSize: Theme.caption
     }
 
     Column {
-        visible: BluetoothService.enabled && BluetoothService.devices.length > 0
+        visible: BluetoothService.enabled
         width: parent.width
         spacing: 2
 
         Repeater {
-            model: BluetoothService.devices
+            model: BluetoothService.enabled ? BluetoothService.connectedDevices : []
 
-            delegate: PopupRow {
-                required property var modelData
-                width: parent.width
-                icon: modelData.icon && modelData.icon.includes("head") ? "󰋋" : modelData.icon && modelData.icon.includes("mouse") ? "󰍽" : "󰂱"
-                label: modelData.name || modelData.deviceName
-                detail: modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "%" : modelData.connected ? "Connected" : ""
-                selected: modelData.connected
-                interactive: true
+            delegate: BluetoothDeviceRow {
+                selected: true
+                sublabel: "Connected"
+                detail: hasBattery ? level + "%" : ""
+                hoverDetail: "Disconnect"
                 onClicked: BluetoothService.toggleDevice(modelData)
             }
         }
     }
 
+    SectionHeader {
+        visible: BluetoothService.enabled && BluetoothService.pairedDevices.length > 0
+        text: "Paired"
+    }
+
     Column {
-        visible: root.peripherals.length > 0
+        visible: BluetoothService.enabled
         width: parent.width
         spacing: 2
 
-        SectionLabel { text: "Peripherals"; bottomPadding: 4 }
-
         Repeater {
-            model: root.peripherals
+            model: BluetoothService.enabled ? BluetoothService.pairedDevices : []
 
-            delegate: PopupRow {
-                required property var modelData
-                readonly property int level: Math.round(modelData.percentage * 100)
-                width: parent.width
-                icon: modelData.type === UPowerDeviceType.Mouse ? "󰍽" : modelData.type === UPowerDeviceType.Keyboard ? "󰌌" : modelData.type === UPowerDeviceType.Headset || modelData.type === UPowerDeviceType.Headphones ? "󰋋" : "󰂄"
-                iconColor: level <= 15 ? Theme.critical : Theme.grey2
-                label: modelData.model || "Device"
-                detail: level + "%"
+            delegate: BluetoothDeviceRow {
+                sublabel: modelData.state === BluetoothDeviceState.Connecting ? "Connecting…" : "Paired"
+                hoverDetail: "Connect"
+                onClicked: BluetoothService.toggleDevice(modelData)
+                onRightClicked: BluetoothService.forget(modelData)
             }
         }
+    }
+
+    SectionHeader {
+        visible: BluetoothService.enabled && (BluetoothService.discovering || BluetoothService.nearbyDevices.length > 0)
+        text: "Nearby"
+        note: BluetoothService.discovering ? "Searching…" : ""
+    }
+
+    Column {
+        visible: BluetoothService.enabled
+        width: parent.width
+        spacing: 2
+
+        Repeater {
+            model: BluetoothService.enabled ? BluetoothService.nearbyDevices.slice(0, 6) : []
+
+            delegate: BluetoothDeviceRow {
+                sublabel: modelData.pairing ? "Pairing…" : "Not paired"
+                hoverDetail: "Pair"
+                onClicked: BluetoothService.pair(modelData)
+            }
+        }
+    }
+
+    onShownChanged: {
+        if (!shown)
+            BluetoothService.stopDiscovery();
     }
 }

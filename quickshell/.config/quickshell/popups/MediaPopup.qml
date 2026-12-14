@@ -1,59 +1,63 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell.Services.Mpris
 import "../components"
 import "../config"
 import "../services"
 
+// Now playing: artwork, seek bar and transport. Volume lives in Sound, not here.
 PopupSurface {
     id: root
 
     popupName: "media"
-    surfaceWidth: 460
-    property real displayedPosition: 0
     readonly property var player: MediaService.player
+    readonly property bool canSeek: player !== null && player.canSeek && player.positionSupported && MediaService.length > 0
 
-    function syncPosition(): void {
-        displayedPosition = player && player.positionSupported ? player.position : 0;
-    }
+    PopupHeader {
+        title: "Now playing"
+        detail: MediaService.playing ? "playing" : "paused"
 
-    function formatTime(seconds: real): string {
-        if (!Number.isFinite(seconds) || seconds < 0)
-            return "-:--";
-        const total = Math.floor(seconds);
-        return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+        Segmented {
+            visible: MediaService.players.length > 1
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(220, implicitWidth)
+            small: true
+            options: MediaService.players.slice(0, 3).map(candidate => ({ value: candidate, label: candidate.identity || candidate.desktopEntry || "Player" }))
+            current: MediaService.player
+            onSelected: value => MediaService.preferredPlayer = value
+        }
     }
 
     Item {
         width: parent.width
-        height: 136
+        height: 84
 
         Rectangle {
             id: artworkFrame
-            width: 136
-            height: 136
-            color: Theme.raised
-            border.width: 1
-            border.color: Theme.border
+            width: 84
+            height: 84
+            radius: Theme.radius
+            color: MediaService.spotifyPlayer ? Theme.warnFill : Theme.netFill
             clip: true
 
             Image {
                 id: artwork
                 anchors.fill: parent
-                anchors.margins: 1
                 source: MediaService.artUrl
                 asynchronous: true
                 cache: true
                 fillMode: Image.PreserveAspectCrop
-                sourceSize.width: 240
-                sourceSize.height: 240
+                sourceSize.width: 168
+                sourceSize.height: 168
             }
 
             Icon {
                 anchors.centerIn: parent
                 visible: artwork.status !== Image.Ready
-                text: MediaService.icon
-                color: Theme.grey0
-                font.pixelSize: Theme.display
+                text: MediaService.spotifyPlayer ? "󰎈" : "󰖟"
+                color: MediaService.spotifyPlayer ? Theme.warning : Theme.blue
+                font.pixelSize: 34
             }
 
             MouseArea {
@@ -75,87 +79,56 @@ PopupSurface {
 
         Column {
             anchors.left: artworkFrame.right
-            anchors.leftMargin: 16
+            anchors.leftMargin: 12
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
-
-            SectionLabel {
-                width: parent.width
-                text: (MediaService.identity || "Media") + (MediaService.playing ? "" : "  ·  paused")
-                color: MediaService.playing ? Theme.accent : Theme.grey0
-            }
+            spacing: 2
 
             StyledText {
                 width: parent.width
                 text: MediaService.title || "Nothing playing"
                 color: Theme.fg1
                 font.pixelSize: Theme.title
-                font.weight: Font.Bold
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
+                font.weight: Font.DemiBold
             }
 
             StyledText {
                 width: parent.width
                 text: MediaService.artist
-                color: Theme.fg0
+                color: Theme.grey2
             }
 
             StyledText {
-                visible: MediaService.album.length > 0
+                visible: text.length > 0
                 width: parent.width
-                text: MediaService.album
+                text: [MediaService.album, MediaService.identity].filter(part => part).join(" · ")
                 color: Theme.grey1
-                font.pixelSize: Theme.label
+                font.pixelSize: Theme.caption
             }
         }
     }
 
-    Column {
-        visible: root.player !== null && root.player.positionSupported && root.player.lengthSupported
+    FillSlider {
+        visible: MediaService.length > 0
         width: parent.width
-        spacing: 2
-
-        StyledSlider {
-            width: parent.width
-            from: 0
-            to: root.player ? Math.max(1, root.player.length) : 1
-            value: root.displayedPosition
-            trackHeight: 3
-            enabled: root.player !== null && root.player.canSeek
-            onMoved: value => {
-                root.displayedPosition = value;
-                MediaService.seek(value);
-            }
-        }
-
-        Item {
-            width: parent.width
-            height: 16
-
-            StyledText {
-                anchors.left: parent.left
-                text: root.formatTime(root.displayedPosition)
-                color: Theme.grey1
-                font.pixelSize: Theme.caption
-            }
-
-            StyledText {
-                anchors.right: parent.right
-                text: root.formatTime(root.player ? root.player.length : 0)
-                color: Theme.grey1
-                font.pixelSize: Theme.caption
-            }
-        }
+        height: 28
+        from: 0
+        to: Math.max(1, MediaService.length)
+        value: MediaService.position
+        label: MediaService.formatTime(MediaService.position)
+        valueText: MediaService.formatTime(MediaService.length)
+        interactive: root.canSeek
+        muted: !MediaService.playing
+        onMoved: value => MediaService.seek(value)
     }
 
     Item {
         width: parent.width
-        height: 40
+        height: 42
 
         IconButton {
             anchors.left: parent.left
+            anchors.leftMargin: 40
             anchors.verticalCenter: parent.verticalCenter
             visible: root.player !== null && root.player.shuffleSupported
             icon: "󰒟"
@@ -168,28 +141,26 @@ PopupSurface {
             spacing: 6
 
             IconButton {
-                anchors.verticalCenter: parent.verticalCenter
                 icon: "󰒮"
-                buttonHeight: 36
+                buttonHeight: 40
+                iconSize: 20
                 enabled: root.player !== null && root.player.canGoPrevious
                 onClicked: MediaService.previous()
             }
 
             IconButton {
-                anchors.verticalCenter: parent.verticalCenter
                 icon: MediaService.playing ? "󰏤" : "󰐊"
-                foreground: Theme.accent
-                bordered: true
                 buttonHeight: 40
-                iconSize: Theme.iconLarge
+                iconSize: 20
+                selected: true
                 enabled: root.player !== null && root.player.canTogglePlaying
                 onClicked: MediaService.toggle()
             }
 
             IconButton {
-                anchors.verticalCenter: parent.verticalCenter
                 icon: "󰒭"
-                buttonHeight: 36
+                buttonHeight: 40
+                iconSize: 20
                 enabled: root.player !== null && root.player.canGoNext
                 onClicked: MediaService.next()
             }
@@ -197,6 +168,7 @@ PopupSurface {
 
         IconButton {
             anchors.right: parent.right
+            anchors.rightMargin: 40
             anchors.verticalCenter: parent.verticalCenter
             visible: root.player !== null && root.player.loopSupported
             icon: root.player && root.player.loopState === MprisLoopState.Track ? "󰑘" : "󰑖"
@@ -205,53 +177,10 @@ PopupSurface {
         }
     }
 
-    // Player switcher, shown only when several players are active.
-    Column {
-        visible: MediaService.players.length > 1
-        width: parent.width
-        spacing: 4
-
-        Separator { width: parent.width }
-
-        Repeater {
-            model: MediaService.players
-
-            delegate: PopupRow {
-                required property var modelData
-                width: parent.width
-                icon: MediaService.isSpotifyPlayer(modelData) ? "\uf1bc" : "󰎈"
-                label: modelData.identity || modelData.desktopEntry || "Player"
-                detail: modelData.trackTitle
-                selected: modelData === MediaService.player
-                interactive: modelData !== MediaService.player
-                onClicked: MediaService.preferredPlayer = modelData
-            }
-        }
-    }
-
     onShownChanged: {
         if (shown)
-            syncPosition();
+            MediaService.syncPosition();
         else
             MediaService.preferredPlayer = null;
-    }
-
-    Connections {
-        target: root.player
-        function onPositionChanged(): void {
-            if (root.shown)
-                root.syncPosition();
-        }
-        function onTrackChanged(): void { root.syncPosition(); }
-    }
-
-    Timer {
-        interval: 1000
-        repeat: true
-        running: root.shown && MediaService.playing && root.player !== null && root.player.positionSupported
-        onTriggered: root.displayedPosition = Math.min(
-            root.player.lengthSupported ? root.player.length : Number.MAX_VALUE,
-            root.displayedPosition + Math.max(0.1, root.player.rate)
-        )
     }
 }

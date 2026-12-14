@@ -9,8 +9,7 @@ ModuleButton {
 
     required property string screenName
 
-    horizontalPadding: 12
-    active: PopupManager.isOpen("calendar", screenName) || PopupManager.isOpen("notifications", screenName)
+    active: PopupManager.isRoot("calendar", screenName)
 
     SystemClock {
         id: clock
@@ -28,14 +27,6 @@ ModuleButton {
         color: Theme.fg1
         font.pixelSize: Theme.barText
         font.weight: Font.DemiBold
-    }
-
-    // Unread notifications or Do Not Disturb.
-    Icon {
-        visible: NotificationService.doNotDisturb || NotificationService.count > 0
-        text: NotificationService.doNotDisturb ? "󰂛" : "󰂚"
-        color: NotificationService.doNotDisturb ? Theme.grey0 : Theme.accent
-        font.pixelSize: Theme.barIcon - 2
     }
 
     onClicked: function(mouse) {

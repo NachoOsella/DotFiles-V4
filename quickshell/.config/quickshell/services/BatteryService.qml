@@ -17,6 +17,14 @@ Singleton {
     readonly property real timeRemaining: available ? charging ? battery.timeToFull : battery.timeToEmpty : 0
     readonly property int health: available && battery.healthSupported ? Math.round(battery.healthPercentage * 100) : -1
     readonly property real rate: available ? battery.changeRate : 0
+    readonly property real energy: available ? battery.energy : 0
+    readonly property real energyCapacity: available ? battery.energyCapacity : 0
+    readonly property string stateLabel: !available ? "No battery" : full ? "Fully charged" : charging ? "Charging" : plugged ? "Plugged in" : "On battery"
+    // "auto", "saver", "balanced" or "performance".
+    readonly property string profileMode: automaticProfiles ? "auto" : PowerProfiles.profile === PowerProfile.PowerSaver ? "saver"
+        : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced"
+    // Other UPower devices that report a charge (mice, headsets).
+    readonly property var peripherals: UPower.devices.values.filter(device => device && device.ready && !device.isLaptopBattery && device !== UPower.displayDevice && device.isPresent && device.type !== UPowerDeviceType.LinePower && device.percentage > 0)
     property bool automaticProfiles: true
     readonly property int automaticPowerProfile: UPower.onBattery ? PowerProfile.PowerSaver : PowerProfile.Balanced
     readonly property bool hasPerformanceProfile: PowerProfiles.hasPerformanceProfile
@@ -35,6 +43,19 @@ Singleton {
         automaticProfiles = true;
         applyPowerProfile();
         return "Automatic power mode";
+    }
+
+    function setProfileMode(mode: string): void {
+        if (mode === "auto") {
+            setAutomaticMode();
+            return;
+        }
+        if (mode === "performance") {
+            setPerformanceMode();
+            return;
+        }
+        automaticProfiles = false;
+        PowerProfiles.profile = mode === "saver" ? PowerProfile.PowerSaver : PowerProfile.Balanced;
     }
 
     function setPerformanceMode(): string {

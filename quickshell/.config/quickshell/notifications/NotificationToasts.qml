@@ -30,8 +30,8 @@ PanelWindow {
         right: true
     }
     margins {
-        top: Settings.barHeight + 8
-        right: 8
+        top: Settings.barHeight + 5
+        right: 5
     }
 
     Column {
@@ -68,6 +68,7 @@ PanelWindow {
                 width: toastColumn.width
                 entry: modelData
                 baseColor: Theme.surface
+                framed: true
                 progress: timeout > 0 ? remaining : -1
 
                 opacity: 0

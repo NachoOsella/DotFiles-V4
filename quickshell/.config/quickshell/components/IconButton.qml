@@ -1,26 +1,40 @@
 import QtQuick
 import "../config"
 
+// Small square or labelled button. `selected` tints it green; `filled` gives it a bg1 base.
 Rectangle {
     id: root
 
     property string icon: ""
     property string label: ""
-    property color foreground: Theme.fg0
+    property color foreground: Theme.grey2
     property bool enabled: true
     property bool selected: false
+    property bool filled: false
     property bool bordered: false
-    property int buttonHeight: 34
-    property int horizontalPadding: 9
+    property int buttonHeight: 28
+    property int horizontalPadding: 10
     property int iconSize: Theme.icon
+    property int labelSize: Theme.label
 
     signal clicked()
 
     implicitWidth: label.length > 0 ? row.implicitWidth + horizontalPadding * 2 : buttonHeight
     implicitHeight: buttonHeight
-    color: !enabled ? Theme.transparent : pointer.pressed ? Theme.pressed : selected || pointer.containsMouse ? Theme.hover : Theme.transparent
-    border.width: bordered || selected ? 1 : 0
-    border.color: selected ? Theme.accent : Theme.border
+    radius: Theme.radius
+    color: {
+        if (!enabled)
+            return filled ? Theme.bg1 : Theme.transparent;
+        if (selected)
+            return pointer.containsMouse ? Theme.activeFillHover : Theme.activeFill;
+        if (pointer.pressed)
+            return Theme.pressed;
+        if (pointer.containsMouse)
+            return Theme.hover;
+        return filled ? Theme.bg1 : Theme.transparent;
+    }
+    border.width: bordered ? 1 : 0
+    border.color: Theme.border
     opacity: enabled ? 1 : 0.4
 
     Behavior on color {
@@ -30,13 +44,13 @@ Rectangle {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 7
+        spacing: 6
 
         Icon {
             visible: root.icon.length > 0
             anchors.verticalCenter: parent.verticalCenter
             text: root.icon
-            color: root.selected ? Theme.accent : root.foreground
+            color: root.selected ? Theme.accent : pointer.containsMouse ? Theme.fg1 : root.foreground
             font.pixelSize: root.iconSize
         }
 
@@ -44,8 +58,8 @@ Rectangle {
             visible: root.label.length > 0
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
-            color: root.selected ? Theme.fg1 : root.foreground
-            font.pixelSize: Theme.label
+            color: root.selected ? Theme.accent : pointer.containsMouse ? Theme.fg1 : root.foreground
+            font.pixelSize: root.labelSize
         }
     }
 

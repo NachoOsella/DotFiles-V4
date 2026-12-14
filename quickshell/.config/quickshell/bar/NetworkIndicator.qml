@@ -8,11 +8,12 @@ ModuleButton {
 
     required property string screenName
 
-    active: PopupManager.isOpen("network", screenName)
+    active: PopupManager.isRoot("network", screenName)
+    tone: !NetworkService.connected && NetworkService.wifiEnabled && !active ? "warn" : ""
 
     Icon {
         text: NetworkService.wiredConnected ? "󰈀" : NetworkService.wifiIcon(NetworkService.signalStrength)
-        color: NetworkService.connected ? Theme.fg0 : Theme.critical
+        color: root.active ? Theme.accent : NetworkService.connected ? Theme.fg0 : NetworkService.wifiEnabled ? Theme.warning : Theme.grey0
         font.pixelSize: Theme.barIcon
     }
 

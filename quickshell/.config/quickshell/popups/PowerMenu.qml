@@ -10,9 +10,10 @@ PopupSurface {
     id: root
 
     popupName: "power"
-    surfaceWidth: 420
     needsKeyboardFocus: true
     property string confirmationAction: ""
+    hasPendingAction: confirmationAction.length > 0
+    onCancelRequested: confirmationAction = ""
 
     readonly property var actions: [
         { key: "lock", icon: "󰌾", label: "Lock", shortcut: "L" },
@@ -63,36 +64,40 @@ PopupSurface {
                 readonly property bool destructive: modelData.key === "reboot" || modelData.key === "poweroff"
                 readonly property bool confirming: root.confirmationAction === modelData.key
 
+                // Reboot asks in yellow, power off in red.
+                readonly property color confirmColor: modelData.key === "poweroff" ? Theme.critical : Theme.warning
+
                 width: (actionRow.width - actionRow.spacing * 4) / 5
-                height: 80
-                color: pointer.pressed ? Theme.pressed : pointer.containsMouse ? Theme.hover : Theme.raised
-                border.width: 1
-                border.color: confirming ? Theme.critical : pointer.containsMouse ? Theme.bg4 : Theme.border
+                height: 72
+                radius: Theme.radius
+                color: confirming ? (modelData.key === "poweroff" ? Theme.critFill : Theme.warnFill)
+                    : pointer.pressed ? Theme.bg3 : pointer.containsMouse ? Theme.bg2 : Theme.bg1
 
                 StyledText {
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.margins: 5
-                    text: action.modelData.shortcut
-                    color: Theme.bg4
+                    text: action.confirming ? action.modelData.shortcut + " again" : action.modelData.shortcut
+                    color: action.confirming ? action.confirmColor : Theme.grey0
                     font.pixelSize: Theme.caption
                 }
 
                 Column {
                     anchors.centerIn: parent
+                    anchors.verticalCenterOffset: 4
                     spacing: 6
 
                     Icon {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: action.modelData.icon
-                        color: action.confirming || (action.destructive && pointer.containsMouse) ? Theme.critical : Theme.fg0
+                        color: action.confirming ? action.confirmColor : action.destructive && pointer.containsMouse ? action.confirmColor : Theme.fg0
                         font.pixelSize: Theme.iconLarge
                     }
 
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: action.confirming ? "Confirm" : action.modelData.label
-                        color: action.confirming ? Theme.critical : Theme.grey1
+                        text: action.modelData.label
+                        color: action.confirming ? action.confirmColor : Theme.grey2
                         font.pixelSize: Theme.caption
                     }
                 }
@@ -109,12 +114,10 @@ PopupSurface {
     }
 
     StyledText {
-        visible: root.confirmationAction.length > 0
         width: parent.width
-        text: "Press again to " + (root.confirmationAction === "reboot" ? "reboot" : "power off") + ", Esc to cancel"
-        color: Theme.critical
+        text: root.confirmationAction.length > 0 ? "Press it again to confirm. Esc cancels." : "Reboot and Off ask twice. Hypridle locks after 10 min."
+        color: root.confirmationAction === "poweroff" ? Theme.critical : root.confirmationAction === "reboot" ? Theme.warning : Theme.grey1
         font.pixelSize: Theme.caption
-        horizontalAlignment: Text.AlignHCenter
     }
 
     Repeater {

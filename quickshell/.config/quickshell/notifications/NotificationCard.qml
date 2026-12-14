@@ -13,7 +13,7 @@ Rectangle {
 
     required property var entry
     property bool showAppName: true
-    property color baseColor: Theme.raised
+    property color baseColor: Theme.bg1
     // Remaining display time from 1 to 0. Negative hides the countdown bar.
     property real progress: -1
     readonly property var notification: entry.notification
@@ -62,13 +62,15 @@ Rectangle {
         return true;
     }
 
-    implicitHeight: content.implicitHeight + 24 + (progressBar.visible ? progressBar.height : 0)
-    color: {
-        const base = hover.hovered ? Theme.bg2 : baseColor;
-        return critical ? Qt.tint(base, Qt.rgba(Theme.critical.r, Theme.critical.g, Theme.critical.b, 0.08)) : base;
-    }
-    border.width: 1
-    border.color: critical ? Qt.rgba(Theme.critical.r, Theme.critical.g, Theme.critical.b, 0.45) : Theme.border
+    // Toasts float over windows, so they get a 1px frame; cards inside a popup do not.
+    property bool framed: false
+
+    implicitHeight: content.implicitHeight + 20 + (progressBar.visible ? progressBar.height : 0)
+    radius: Theme.radius
+    clip: true
+    color: critical ? Theme.critFill : hover.hovered ? (framed ? Theme.bg1 : Theme.bg2) : baseColor
+    border.width: framed ? 1 : 0
+    border.color: Theme.border
 
     Behavior on color {
         ColorAnimation { duration: Settings.animationFast }
@@ -101,35 +103,27 @@ Rectangle {
         }
     }
 
-    Rectangle {
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: 2
-        visible: root.critical
-        color: Theme.critical
-    }
-
     Item {
         id: content
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 12
+        anchors.margins: 10
         implicitHeight: Math.max(textColumn.implicitHeight, avatar.height)
 
         Item {
             id: avatar
             anchors.left: parent.left
             anchors.top: parent.top
-            width: 40
-            height: 40
+            width: 32
+            height: 32
 
             // Fallback tile when the notification brings no icon at all.
             Rectangle {
                 anchors.fill: parent
                 visible: root.avatarSource.length === 0
-                color: Theme.bg2
+                radius: Theme.radius
+                color: root.critical ? Qt.rgba(234 / 255, 105 / 255, 98 / 255, 0.14) : hover.hovered ? Theme.bg3 : Theme.bg2
 
                 Icon {
                     anchors.centerIn: parent
@@ -141,7 +135,7 @@ Rectangle {
             Image {
                 // An avatar fills the square; an app icon sits inside it at its natural shape.
                 anchors.centerIn: parent
-                width: root.imageIsAvatar ? parent.width : 32
+                width: root.imageIsAvatar ? parent.width : 26
                 height: width
                 visible: root.avatarSource.length > 0
                 source: root.avatarSource
@@ -180,10 +174,10 @@ Rectangle {
         Column {
             id: textColumn
             anchors.left: avatar.right
-            anchors.leftMargin: 12
+            anchors.leftMargin: 10
             anchors.right: parent.right
             anchors.top: parent.top
-            spacing: 3
+            spacing: 2
 
             Item {
                 width: parent.width
@@ -197,6 +191,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.notification.summary || root.notification.appName
                     color: root.critical ? Theme.critical : Theme.fg1
+                    font.pixelSize: Theme.label
                     font.weight: Font.DemiBold
                 }
 
@@ -238,7 +233,7 @@ Rectangle {
                 text: root.notification.body
                 textFormat: Text.StyledText
                 color: Theme.grey2
-                font.pixelSize: Theme.label
+                font.pixelSize: Theme.caption + 1
                 lineHeight: 1.1
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
@@ -268,7 +263,7 @@ Rectangle {
                 id: actionFlow
                 visible: root.buttonActions.length > 0
                 width: parent.width
-                topPadding: 8
+                topPadding: 6
                 spacing: 6
 
                 Repeater {
@@ -282,11 +277,11 @@ Rectangle {
                         // The first action is usually the main one (Reply, Open).
                         readonly property bool primary: index === 0
 
-                        width: Math.min(actionFlow.width, chipLabel.implicitWidth + 22)
-                        height: 28
-                        color: chipMouse.pressed ? Theme.pressed : chipMouse.containsMouse ? Theme.hover : Theme.transparent
-                        border.width: 1
-                        border.color: primary ? Theme.accent : chipMouse.containsMouse ? Theme.bg4 : Theme.border
+                        width: Math.min(actionFlow.width, chipLabel.implicitWidth + 20)
+                        height: 26
+                        radius: Theme.radius
+                        color: primary ? (chipMouse.containsMouse ? Theme.activeFillHover : Theme.activeFill)
+                            : chipMouse.pressed ? Theme.bg4 : chipMouse.containsMouse ? Theme.bg3 : Theme.bg2
 
                         Behavior on color {
                             ColorAnimation { duration: Settings.animationFast }
@@ -300,7 +295,7 @@ Rectangle {
                             horizontalAlignment: Text.AlignHCenter
                             text: chip.modelData.text
                             color: chip.primary ? Theme.accent : Theme.fg0
-                            font.pixelSize: Theme.caption + 1
+                            font.pixelSize: Theme.label
                         }
 
                         MouseArea {
@@ -322,10 +317,9 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: 1
         height: 2
         visible: root.progress >= 0
-        color: Theme.bg3
+        color: Theme.transparent
 
         Rectangle {
             width: parent.width * Math.max(0, root.progress)

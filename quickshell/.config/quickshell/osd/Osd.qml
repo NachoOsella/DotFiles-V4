@@ -19,8 +19,8 @@ PanelWindow {
 
     screen: screenInfo
     visible: shown || surface.opacity > 0
-    implicitWidth: 320
-    implicitHeight: 44
+    implicitWidth: 300
+    implicitHeight: Settings.sliderHeight + 12
     color: Theme.transparent
     aboveWindows: true
     exclusiveZone: 0
@@ -47,6 +47,7 @@ PanelWindow {
         height: parent.height
         y: root.shown ? 0 : 6
         opacity: root.shown ? 1 : 0
+        radius: Theme.radius
         color: Theme.surface
         border.width: 1
         border.color: Theme.border
@@ -59,39 +60,17 @@ PanelWindow {
             NumberAnimation { duration: Settings.animationFast; easing.type: Easing.OutCubic }
         }
 
-        Icon {
-            id: osdIcon
-            anchors.left: parent.left
-            anchors.leftMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            width: 18
-            text: root.icon
-            color: root.muted ? Theme.warning : Theme.fg1
-        }
-
-        StyledText {
-            id: osdValue
-            anchors.right: parent.right
-            anchors.rightMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            width: 40
-            horizontalAlignment: Text.AlignRight
-            text: root.muted ? "mute" : root.percentage
-            color: root.muted ? Theme.warning : Theme.fg0
-            font.pixelSize: Theme.label
-        }
-
-        StyledSlider {
-            anchors.left: osdIcon.right
-            anchors.leftMargin: 12
-            anchors.right: osdValue.left
-            anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            value: root.muted ? 0 : root.percentage
+        FillSlider {
+            anchors.fill: parent
+            anchors.margins: 5
+            interactive: false
+            icon: root.icon
+            from: 0
             to: root.maximum
-            accent: root.percentage > 100 ? Theme.warning : Theme.accent
-            enabled: true
-            showHandle: false
+            value: root.muted ? 0 : root.percentage
+            overAt: 100
+            muted: root.muted
+            valueText: root.muted ? "mute" : root.percentage + "%"
         }
     }
 

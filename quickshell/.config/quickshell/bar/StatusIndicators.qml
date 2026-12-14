@@ -8,15 +8,17 @@ import "../services"
 Row {
     id: root
 
+    required property string screenName
+
     height: Settings.barHeight
+    spacing: 2
 
     component Indicator: ModuleButton {
         id: indicator
 
         property string icon
-        property color tint: Theme.fg0
+        property color tint: indicator.accentColor
 
-        horizontalPadding: 8
         implicitWidth: visible ? contentWidth + horizontalPadding * 2 : 0
 
         Icon {
@@ -28,9 +30,10 @@ Row {
 
     // Recording: elapsed time, click to stop.
     ModuleButton {
+        id: recording
         visible: RecordingService.running
         implicitWidth: visible ? contentWidth + horizontalPadding * 2 : 0
-        horizontalPadding: 10
+        tone: "crit"
         onClicked: RecordingService.stop()
 
         Icon {
@@ -50,22 +53,33 @@ Row {
     Indicator {
         visible: SessionService.screenShared
         icon: "󰹑"
-        tint: Theme.critical
+        tone: "crit"
         interactive: false
     }
 
+    // Microphone live: yellow chip. Left opens Sound, middle or right mutes.
     Indicator {
         visible: SessionService.microphoneInUse && !AudioService.microphoneMuted
         icon: "󰍬"
-        tint: Theme.warning
-        onClicked: AudioService.toggleMicrophoneMute()
+        tone: "warn"
+        onClicked: mouse => {
+            if (mouse.button === Qt.LeftButton)
+                PopupManager.toggle("sound", root.screenName);
+            else
+                AudioService.toggleMicrophoneMute();
+        }
     }
 
     Indicator {
         visible: AudioService.microphoneMuted
         icon: "󰍭"
         tint: Theme.grey0
-        onClicked: AudioService.toggleMicrophoneMute()
+        onClicked: mouse => {
+            if (mouse.button === Qt.LeftButton)
+                PopupManager.toggle("sound", root.screenName);
+            else
+                AudioService.toggleMicrophoneMute();
+        }
     }
 
     Indicator {

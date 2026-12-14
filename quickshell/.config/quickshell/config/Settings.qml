@@ -3,11 +3,19 @@ pragma Singleton
 import Quickshell
 
 Singleton {
-    readonly property int barHeight: 32
-    readonly property int mediaMaxWidth: 520
-    readonly property int popupWidth: 440
-    readonly property int popupMargin: 6
-    readonly property int popupPadding: 16
+    readonly property int barHeight: 30
+    // Bar modules are 22px chips inside the 30px bar.
+    readonly property int chipHeight: 22
+    readonly property int barPadding: 4
+    readonly property int mediaMaxWidth: 460
+    readonly property int popupWidth: 420
+    readonly property int popupMargin: 4
+    readonly property int popupPadding: 10
+    readonly property int headerHeight: 40
+    readonly property int rowHeight: 38
+    readonly property int sliderHeight: 30
+    readonly property int tileHeight: 50
+    readonly property int gap: 6
     readonly property int animationFast: 120
     readonly property int animationNormal: 200
     // Toast lifetime. Apps can ask for their own timeout, but it is kept inside these bounds.
@@ -21,5 +29,4 @@ Singleton {
     readonly property int persistentWorkspacesDual: 6
     readonly property int volumeStep: 5
     readonly property real memoryWarningRatio: 0.8
-    readonly property list<string> launcherCommand: [Quickshell.env("HOME") + "/.config/rofi/rofi-launcher.sh"]
 }

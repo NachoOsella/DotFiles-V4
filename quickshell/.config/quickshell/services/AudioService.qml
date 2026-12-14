@@ -20,6 +20,17 @@ Singleton {
     // Hardware outputs only; virtual processing sinks are not useful choices.
     readonly property list<var> outputNodes: Pipewire.nodes.values.filter(node => node && node.isSink && !node.isStream && node.properties["node.virtual"] !== "true")
     readonly property list<var> streamNodes: Pipewire.nodes.values.filter(node => node && node.isStream && node.isSink)
+    readonly property list<var> inputNodes: Pipewire.nodes.values.filter(node => node && node.type === PwNodeType.AudioSource && node.properties["node.virtual"] !== "true")
+    readonly property list<var> captureStreams: Pipewire.nodes.values.filter(node => node && node.type === PwNodeType.AudioInStream)
+    readonly property string captureSummary: {
+        const names = [];
+        for (const node of captureStreams) {
+            const name = streamLabel(node);
+            if (name.length > 0 && names.indexOf(name) < 0)
+                names.push(name);
+        }
+        return names.join(", ");
+    }
 
     property bool sinkObserved: false
     property bool sourceObserved: false
@@ -28,7 +39,7 @@ Singleton {
     signal microphoneOsdRequested(bool muted)
 
     PwObjectTracker {
-        objects: [root.sink, root.source].concat(root.outputNodes).concat(root.streamNodes)
+        objects: [root.sink, root.source].concat(root.outputNodes).concat(root.streamNodes).concat(root.inputNodes)
     }
 
     function volumeIcon(value: real, isMuted: bool): string {
@@ -96,6 +107,24 @@ Singleton {
     function setDefaultOutput(node: var): void {
         if (node)
             Pipewire.preferredDefaultAudioSink = node;
+    }
+
+    function setDefaultInput(node: var): void {
+        if (node)
+            Pipewire.preferredDefaultAudioSource = node;
+    }
+
+    function setMicrophoneVolume(value: real): void {
+        if (!sourceReady)
+            return;
+        if (source.audio.muted && value > microphoneVolume)
+            source.audio.muted = false;
+        source.audio.volume = Math.max(0, Math.min(1.5, value));
+    }
+
+    function toggleNodeMute(node: var): void {
+        if (node && node.ready && node.audio)
+            node.audio.muted = !node.audio.muted;
     }
 
     function setNodeVolume(node: var, value: real): void {

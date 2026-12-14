@@ -10,27 +10,30 @@ Item {
 
     required property var barWindow
 
-    implicitWidth: visible ? trayRow.implicitWidth + 20 : 0
+    implicitWidth: visible ? trayRow.implicitWidth + 4 : 0
     implicitHeight: Settings.barHeight
     visible: SystemTray.items.values.length > 0
 
     Row {
         id: trayRow
         anchors.centerIn: parent
-        spacing: 10
+        spacing: 2
 
         Repeater {
             model: SystemTray.items
 
-            delegate: Item {
+            delegate: Rectangle {
                 id: trayDelegate
 
                 required property var modelData
-                width: 16
-                height: 16
+                width: 26
+                height: Settings.chipHeight
+                radius: Theme.radius
+                color: pointer.pressed ? Theme.pressed : pointer.containsMouse ? Theme.hover : Theme.transparent
 
                 IconImage {
-                    anchors.fill: parent
+                    anchors.centerIn: parent
+                    implicitSize: 15
                     source: trayDelegate.modelData.icon
                 }
 

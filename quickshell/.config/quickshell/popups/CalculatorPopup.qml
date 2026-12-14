@@ -53,8 +53,9 @@ PopupSurface {
     // Display: expression on top, live result below.
     Rectangle {
         width: parent.width
-        height: 88
-        color: Theme.bg0
+        height: 84
+        radius: Theme.radius
+        color: Theme.bg1
         border.width: 1
         border.color: input.activeFocus ? Theme.accent : Theme.border
 
@@ -115,7 +116,7 @@ PopupSurface {
         id: keypad
         width: parent.width
         columns: 4
-        spacing: 6
+        spacing: Settings.gap
 
         readonly property real keyWidth: (width - spacing * (columns - 1)) / columns
 
@@ -130,11 +131,12 @@ PopupSurface {
                 readonly property bool operator: modelData.kind === "operator" || modelData.kind === "action"
 
                 width: keypad.keyWidth
-                height: 48
-                color: accent ? (pointer.pressed ? Theme.bg3 : pointer.containsMouse ? Theme.bg2 : Theme.bg1)
-                    : pointer.pressed ? Theme.pressed : pointer.containsMouse ? Theme.hover : operator ? Theme.bg0 : Theme.raised
-                border.width: 1
-                border.color: accent ? Theme.accent : pointer.containsMouse ? Theme.bg4 : Theme.border
+                height: 42
+                radius: Theme.radius
+                color: accent ? (pointer.containsMouse ? Theme.activeFillHover : Theme.activeFill)
+                    : pointer.pressed ? Theme.bg3 : pointer.containsMouse ? Theme.bg2 : operator ? Theme.bg0 : Theme.bg1
+                border.width: operator ? 1 : 0
+                border.color: Theme.border
 
                 Behavior on color {
                     ColorAnimation { duration: Settings.animationFast }
@@ -165,7 +167,7 @@ PopupSurface {
         width: parent.width
         spacing: 2
 
-        SectionLabel { text: "History"; bottomPadding: 4 }
+        SectionHeader { text: "History" }
 
         Repeater {
             model: CalculatorService.history

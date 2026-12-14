@@ -12,7 +12,7 @@ PanelWindow {
     readonly property string screenName: screen.name
     readonly property int groupGap: 16
     // Widest centered module that still clears both side groups; shrinks as the logical width drops at higher scales.
-    readonly property real centerSpace: Math.max(0, 2 * Math.min(width / 2 - leftFixed.width - groupGap, rightModules.x - width / 2 - groupGap))
+    readonly property real centerSpace: Math.max(0, 2 * Math.min(width / 2 - leftFixed.width - Settings.barPadding - groupGap, rightModules.x - width / 2 - groupGap))
 
     anchors {
         top: true
@@ -42,10 +42,10 @@ PanelWindow {
     Row {
         id: leftFixed
         anchors.left: parent.left
+        anchors.leftMargin: Settings.barPadding
         anchors.top: parent.top
         anchors.bottom: parent.bottom
 
-        LauncherButton { }
         Workspaces { }
     }
 
@@ -69,30 +69,37 @@ PanelWindow {
     Row {
         id: rightModules
         anchors.right: parent.right
+        anchors.rightMargin: Settings.barPadding
         anchors.top: parent.top
         anchors.bottom: parent.bottom
+        spacing: 2
 
-        StatusIndicators { }
+        StatusIndicators { screenName: root.screenName }
         Tray { barWindow: root }
         BarSeparator { }
+        BluetoothIndicator { id: bluetoothIndicator; screenName: root.screenName }
         NetworkIndicator { id: networkIndicator; screenName: root.screenName }
         AudioIndicator { id: audioIndicator; screenName: root.screenName }
-        MemoryIndicator { id: memoryIndicator; memoryPopup: memoryPopup }
+        MemoryIndicator { id: memoryIndicator; screenName: root.screenName }
         BatteryIndicator { id: batteryIndicator; screenName: root.screenName }
         BarSeparator { }
+        NotificationIndicator { id: notificationIndicator; screenName: root.screenName }
         Clock { id: clockIndicator; screenName: root.screenName }
+        ControlCenterButton { id: controlIndicator; screenName: root.screenName }
         PowerButton { id: powerIndicator; screenName: root.screenName }
     }
 
-    MemoryPopup { id: memoryPopup; anchorItem: memoryIndicator }
-    MediaPopup { anchorItem: mediaIndicator; screenName: root.screenName }
-    AudioPopup { anchorItem: audioIndicator; screenName: root.screenName }
-    NetworkPopup { anchorItem: networkIndicator; screenName: root.screenName }
-    BluetoothPopup { anchorItem: batteryIndicator; screenName: root.screenName }
-    ControlCenter { anchorItem: batteryIndicator; screenName: root.screenName }
-    CalendarPopup { anchorItem: clockIndicator; screenName: root.screenName }
-    NotificationCenter { anchorItem: clockIndicator; screenName: root.screenName }
-    ClipboardPopup { anchorItem: clockIndicator; screenName: root.screenName }
+    // Every menu can be pushed from the control center; while pushed it stays under the control chip.
+    ControlCenter { anchorItem: controlIndicator; screenName: root.screenName }
+    MediaPopup { anchorItem: mediaIndicator; drillAnchor: controlIndicator; screenName: root.screenName }
+    AudioPopup { anchorItem: audioIndicator; drillAnchor: controlIndicator; screenName: root.screenName }
+    NetworkPopup { anchorItem: networkIndicator; drillAnchor: controlIndicator; screenName: root.screenName }
+    BluetoothPopup { anchorItem: bluetoothIndicator.visible ? bluetoothIndicator : controlIndicator; drillAnchor: controlIndicator; screenName: root.screenName }
+    EnergyPopup { anchorItem: batteryIndicator.visible ? batteryIndicator : controlIndicator; drillAnchor: controlIndicator; screenName: root.screenName }
+    SystemPopup { anchorItem: memoryIndicator.visible ? memoryIndicator : controlIndicator; drillAnchor: controlIndicator; screenName: root.screenName }
+    CalendarPopup { anchorItem: clockIndicator; drillAnchor: controlIndicator; screenName: root.screenName }
+    NotificationCenter { anchorItem: notificationIndicator; drillAnchor: controlIndicator; screenName: root.screenName }
+    PowerMenu { anchorItem: powerIndicator; drillAnchor: controlIndicator; screenName: root.screenName }
+    ClipboardPopup { anchorItem: centerAnchor; screenName: root.screenName }
     CalculatorPopup { anchorItem: centerAnchor; screenName: root.screenName }
-    PowerMenu { anchorItem: powerIndicator; screenName: root.screenName }
 }

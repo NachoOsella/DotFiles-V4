@@ -8,12 +8,13 @@ ModuleButton {
 
     required property string screenName
 
-    implicitWidth: Settings.barHeight + 4
-    active: PopupManager.isOpen("power", screenName)
+    implicitWidth: 28
+    horizontalPadding: 0
+    active: PopupManager.isRoot("power", screenName)
 
     Icon {
-        text: "\uf011"
-        color: root.hovered || root.active ? Theme.critical : Theme.grey1
+        text: ""
+        color: root.active ? Theme.accent : root.hovered ? Theme.critical : Theme.grey1
         font.pixelSize: Theme.barIcon - 1
     }
 

@@ -30,6 +30,11 @@ Singleton {
     property real previousRxBytes: -1
     property real previousTxBytes: -1
     property double previousSampleTime: 0
+    // Last minute of throughput, one sample every 2 s.
+    readonly property int historyLength: 30
+    property var downloadHistory: []
+    property var uploadHistory: []
+    property string gateway: ""
 
     signal connectionError(string message)
 
@@ -93,6 +98,8 @@ Singleton {
         previousSampleTime = 0;
         downloadBitsPerSecond = 0;
         uploadBitsPerSecond = 0;
+        downloadHistory = [];
+        uploadHistory = [];
     }
 
     function consumeSample(): void {
@@ -105,6 +112,8 @@ Singleton {
             const seconds = Math.max(0.1, (now - previousSampleTime) / 1000);
             downloadBitsPerSecond = Math.max(0, (rx - previousRxBytes) * 8 / seconds);
             uploadBitsPerSecond = Math.max(0, (tx - previousTxBytes) * 8 / seconds);
+            downloadHistory = downloadHistory.concat([downloadBitsPerSecond]).slice(-historyLength);
+            uploadHistory = uploadHistory.concat([uploadBitsPerSecond]).slice(-historyLength);
         }
         previousRxBytes = rx;
         previousTxBytes = tx;
@@ -133,8 +142,25 @@ Singleton {
         onTriggered: root.consumeSample()
     }
 
+    onAddressChanged: {
+        gateway = "";
+        if (address.length > 0 && !gatewayProcess.running)
+            gatewayProcess.running = true;
+    }
+
+    Process {
+        id: gatewayProcess
+        command: ["ip", "-4", "route", "show", "default"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const match = text.match(/via\s+(\S+)/);
+                root.gateway = match ? match[1] : "";
+            }
+        }
+    }
+
     Timer {
-        interval: 5000
+        interval: 2000
         repeat: true
         running: root.connected && root.interfaceName.length > 0
         onTriggered: {

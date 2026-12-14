@@ -9,24 +9,22 @@ ModuleButton {
     required property string screenName
 
     visible: BatteryService.available
-    active: PopupManager.isOpen("control", screenName) || PopupManager.isOpen("bluetooth", screenName)
-
-    readonly property color stateColor: BatteryService.charging ? Theme.accent
-        : BatteryService.percentage <= 15 ? Theme.critical
-        : BatteryService.percentage <= 30 ? Theme.warning : Theme.fg0
+    implicitWidth: visible ? contentWidth + horizontalPadding * 2 : 0
+    active: PopupManager.isRoot("energy", screenName)
+    tone: BatteryService.charging ? "" : BatteryService.percentage <= 15 ? "crit" : BatteryService.percentage <= 30 ? "warn" : ""
 
     Icon {
         text: BatteryService.iconFor(BatteryService.percentage)
-        color: root.stateColor
+        color: BatteryService.charging ? Theme.accent : root.accentColor
         font.pixelSize: Theme.barIcon
     }
 
     FixedText {
         text: BatteryService.percentage + "%"
         reserve: "100%"
-        color: BatteryService.percentage <= 30 && !BatteryService.charging ? root.stateColor : Theme.grey2
+        color: root.textColor
         font.pixelSize: Theme.barText
     }
 
-    onClicked: PopupManager.toggle("control", screenName)
+    onClicked: PopupManager.toggle("energy", screenName)
 }

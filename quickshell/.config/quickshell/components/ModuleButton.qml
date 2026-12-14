@@ -2,19 +2,26 @@ import QtQuick
 import QtQuick.Layouts
 import "../config"
 
-// Flat, full-height bar module. The bottom accent marks the module whose popup is open.
+// Bar module drawn as a 22px chip. An open popup tints it green; `tone` tints it for warnings.
 Item {
     id: root
 
     default property alias contentData: content.data
-    // Items drawn over the whole module, outside the content row (progress lines, badges).
+    // Items drawn over the chip, behind the content row (progress fills, badges).
     property alias overlayData: overlay.data
-    property int horizontalPadding: 10
+    property int horizontalPadding: 8
     property bool interactive: true
     property bool active: false
+    // "", "warn" or "crit".
+    property string tone: ""
     property alias hovered: pointer.containsMouse
+    property alias pressed: pointer.pressed
     property alias acceptedButtons: pointer.acceptedButtons
+    property alias chip: chip
     readonly property real contentWidth: content.implicitWidth
+    // Colour for icons and text inside the chip, matching its state.
+    readonly property color accentColor: active ? Theme.accent : tone === "crit" ? Theme.critical : tone === "warn" ? Theme.warning : Theme.fg0
+    readonly property color textColor: active ? Theme.fg1 : tone === "crit" ? Theme.critical : tone === "warn" ? Theme.warning : Theme.fg0
 
     signal clicked(var mouse)
     signal wheel(var wheel)
@@ -23,24 +30,32 @@ Item {
     implicitHeight: Settings.barHeight
 
     Rectangle {
-        anchors.fill: parent
-        color: !root.interactive ? Theme.transparent : pointer.pressed ? Theme.pressed : pointer.containsMouse || root.active ? Theme.hover : Theme.transparent
+        id: chip
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: Settings.chipHeight
+        radius: Theme.radius
+        clip: true
+        color: {
+            if (root.active)
+                return pointer.containsMouse ? Theme.activeFillHover : Theme.activeFill;
+            if (root.tone === "crit")
+                return Theme.critFill;
+            if (root.tone === "warn")
+                return Theme.warnFill;
+            if (!root.interactive)
+                return Theme.transparent;
+            return pointer.pressed ? Theme.pressed : pointer.containsMouse ? Theme.hover : Theme.transparent;
+        }
 
         Behavior on color {
             ColorAnimation { duration: Settings.animationFast; easing.type: Easing.OutCubic }
         }
-    }
 
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 2
-        color: Theme.accent
-        opacity: root.active ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation { duration: Settings.animationFast }
+        Item {
+            id: overlay
+            anchors.fill: parent
         }
     }
 
@@ -48,11 +63,6 @@ Item {
         id: content
         anchors.centerIn: parent
         spacing: 6
-    }
-
-    Item {
-        id: overlay
-        anchors.fill: parent
     }
 
     MouseArea {
