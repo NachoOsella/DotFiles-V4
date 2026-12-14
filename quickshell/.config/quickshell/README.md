@@ -30,7 +30,7 @@ screenshots/     region, monitor, window, and recording overlay
 
 ## Design rules
 
-The look is "Tint" (mockup: `assets/design-systems.html`).
+The look is "Tint", shared with Rofi, Hyprland and Kitty.
 
 - Every color and font size comes from `config/Theme.qml`, every size from `config/Settings.qml`. Do not add literals in components.
 - State is a tinted fill with colored text: `activeFill` + green for on or selected, `warnFill` + yellow, `critFill` + red. No accent borders or underlines.

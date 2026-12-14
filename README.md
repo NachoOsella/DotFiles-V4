@@ -36,7 +36,7 @@ Wallpapers live in `assets/wallpapers`. The Death Star one in the header is the 
 
 ## Design: Tint
 
-Quickshell, Rofi, Hyprland and Kitty share one small design system called Tint. The interactive mockup is `assets/design-systems.html`: open it in a browser to click through every menu, see the tokens and copy the config snippets.
+Quickshell, Rofi, Hyprland and Kitty share one small design system called Tint.
 
 - State is a tinted fill with colored text: green tint for on and selected, yellow for warnings, red for critical. No accent borders or underlines.
 - 3 px corners everywhere. Depth comes from surface tones and 1 px frames, not shadows.
@@ -138,7 +138,7 @@ Everything is a Stow package. Each folder at the root maps to `~/.config` or sim
 
 ```
 dotfiles/
-├── assets/               # screenshots, wallpapers and the Tint design mockup
+├── assets/               # screenshots and wallpapers
 ├── hypr/                 # Hyprland, Hyprlock, Hypridle, Hyprpaper, keybinds in hypr/.config/hypr/hypr/binds.lua
 ├── quickshell/           # bar, control center with drill-down menus, notifications, OSD, clipboard
 ├── kitty/ fish/ starship/# terminal stack

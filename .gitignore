@@ -43,3 +43,6 @@ pi/.pi/agent/pi-crash.log
 
 # KeePassXC local config can contain KeeShare private keys
 keepassxc/.config/keepassxc/keepassxc.ini
+
+# Local design mockup (not published)
+assets/design-systems.html
