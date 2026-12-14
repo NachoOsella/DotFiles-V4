@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/nothing.png" width="100%" alt="Hyprland desktop" style="border-radius: 10px; margin-bottom: 20px;">
+<img src="assets/screenshots/desktop.png" width="100%" alt="Hyprland desktop with the Quickshell bar" style="border-radius: 10px; margin-bottom: 20px;">
 
 # Hyprland dotfiles
 
@@ -48,19 +48,19 @@ Quickshell, Rofi, Hyprland and Kitty share one small design system called Tint.
 <div align="center">
 
 ### Launcher
-<img src="assets/rofi.png" width="90%" alt="Rofi launcher" style="border-radius: 8px; margin-bottom: 24px;">
+<img src="assets/screenshots/launcher.png" width="90%" alt="Rofi launcher with app icons" style="border-radius: 8px; margin-bottom: 24px;">
 
-### Quickshell
-<img src="assets/control-center.png" width="90%" alt="Quickshell control center" style="border-radius: 8px; margin-bottom: 24px;">
+### Control center
+<img src="assets/screenshots/control-center.png" width="90%" alt="Quickshell control center" style="border-radius: 8px; margin-bottom: 24px;">
 
-### Quickshell widgets
-<img src="assets/quickshell-widgets.jpg" width="90%" alt="Quickshell widget gallery" style="border-radius: 8px; margin-bottom: 24px;">
+### Menus: System, Sound, Energy, Media, Calendar, Session
+<img src="assets/screenshots/quickshell-menus.jpg" width="90%" alt="Quickshell menus" style="border-radius: 8px; margin-bottom: 24px;">
 
 ### Development
-<img src="assets/nvim-yazi.png" width="90%" alt="Neovim and Yazi" style="border-radius: 8px; margin-bottom: 24px;">
+<img src="assets/screenshots/nvim-yazi.png" width="90%" alt="Neovim and Yazi" style="border-radius: 8px; margin-bottom: 24px;">
 
 ### Pi + Fastfetch
-<img src="assets/pi-fastfetch.png" width="90%" alt="Fish terminal with Fastfetch and Pi" style="border-radius: 8px;">
+<img src="assets/screenshots/pi-fastfetch.png" width="90%" alt="Fish terminal with Fastfetch and Pi" style="border-radius: 8px;">
 
 </div>
 
@@ -69,7 +69,7 @@ Quickshell, Rofi, Hyprland and Kitty share one small design system called Tint.
 ## Getting started
 
 > [!WARNING]
-> These are my personal dotfiles. The full bootstrap can install packages, apply versioned system files, link configs with GNU Stow, and enable or mask systemd services. Skim the scripts first and run with `--dry-run` if you are not on my machine.
+> These are my personal dotfiles. The full bootstrap can install packages, link configs with GNU Stow, and enable or mask systemd services. System files under `/etc` are not versioned here. Skim the scripts first and run with `--dry-run` if you are not on my machine.
 
 ### Prerequisites
 
@@ -138,16 +138,16 @@ Everything is a Stow package. Each folder at the root maps to `~/.config` or sim
 
 ```
 dotfiles/
-├── assets/               # screenshots and wallpapers
+├── assets/               # screenshots/ and wallpapers/
 ├── hypr/                 # Hyprland, Hyprlock, Hypridle, Hyprpaper, keybinds in hypr/.config/hypr/hypr/binds.lua
-├── quickshell/           # bar, control center with drill-down menus, notifications, OSD, clipboard
+├── quickshell/           # bar, control center with drill-down menus, notifications, OSD, clipboard, calculator, screenshots
 ├── kitty/ fish/ starship/# terminal stack
 ├── nvim/                 # LazyVim setup, plugins in lua/plugins/
-├── rofi/                 # launcher, powermenu, wifi, clipboard and emoji menus
+├── rofi/                 # app launcher, emoji picker and yt-dlp prompt
 ├── yazi/ btop/ fastfetch/ lsd/ zathura/ gtk/ qt/ ...
 ├── packages/
-│   ├── pacman.txt        # 128 official packages
-│   └── aur.txt           # 8 AUR packages
+│   ├── pacman.txt        # 130 official packages
+│   └── aur.txt           # 7 AUR packages
 ├── hosts/archlinux/      # per-host overlays for packages and services
 └── scripts/
     ├── bootstrap.sh      # full setup. packages + stow + services
