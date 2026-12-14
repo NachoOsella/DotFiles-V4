@@ -31,37 +31,36 @@ element alternate.urgent {
 window {
     location:         center;
     anchor:           center;
-    width:            560px;
+    width:            540px;
     transparency:     "real";
-    background-color: transparent;
-    /* 2 px green top edge, the same marker as Quickshell popups; mainbox draws the other sides. */
-    border:           2px 0px 0px 0px;
-    border-color:     @accent;
-    border-radius:    0px;
+    background-color: @surface;
+    /* Same frame as Quickshell popups: 1 px bg3, 3 px corners, no accent edge. */
+    border:           1px;
+    border-color:     @bg3;
+    border-radius:    3px;
 }
 
 mainbox {
-    background-color: @surface;
-    border:   0px 1px 1px 1px;
-    border-color: @bg3;
-    padding:  16px;
-    spacing:  12px;
+    background-color: transparent;
+    padding:  10px;
+    spacing:  6px;
     children: [ "inputbar", "message", "listview", "mode-switcher" ];
 }
 
 inputbar {
-    padding:          9px 12px;
+    padding:          7px 10px;
     spacing:          10px;
-    background-color: @bg0;
+    background-color: @bg1;
     border:           1px;
     border-color:     @accent;
+    border-radius:    3px;
     children:         [ "icon-search", "entry", "num-filtered-rows" ];
 }
 
 icon-search {
     expand:     false;
     filename:   "system-search-symbolic";
-    size:       18px;
+    size:       16px;
     vertical-align: 0.5;
 }
 
@@ -91,16 +90,18 @@ listview {
 }
 
 element {
-    padding:  8px 10px;
-    spacing:  12px;
-    border:   0px 0px 0px 2px;
+    padding:  6px 10px;
+    spacing:  10px;
+    border:   0px;
     border-color: transparent;
+    border-radius: 3px;
     cursor:   pointer;
 }
 
+/* Selection is a green tint, like selected rows in Quickshell. */
 element selected.normal,
 element selected.active {
-    background-color: @bg2;
+    background-color: @active-fill;
     border-color:     @accent;
     text-color:       @fg1;
 }
@@ -121,7 +122,8 @@ element alternate.active {
 }
 
 element-icon {
-    size:            24px;
+    /* The app's own icon from the icon theme (falls back to hicolor and pixmaps). */
+    size:            22px;
     vertical-align:  0.5;
     text-color:      inherit;
     cursor:          inherit;
@@ -135,39 +137,42 @@ element-text {
 }
 
 message {
-    border:       0px 0px 0px 2px;
-    border-color: @warning;
+    border:       0px;
 }
 
 textbox {
     padding:          8px 10px;
-    background-color: @bg1;
+    background-color: @warn-fill;
+    border-radius:    3px;
     text-color:       @fg0;
     markup:           true;
 }
 
 mode-switcher {
-    spacing: 0px;
+    spacing: 2px;
+    padding: 2px;
+    background-color: @bg1;
+    border-radius: 3px;
 }
 
 button {
-    padding:      6px 0px;
-    text-color:   @grey0;
+    padding:      4px 0px;
+    text-color:   @grey1;
     font:         @font-caption;
-    border:       0px 0px 2px 0px;
-    border-color: @bg3;
+    border-radius: 2px;
     cursor:       pointer;
 }
 
 button selected {
-    background-color: transparent;
-    text-color:   @fg1;
-    border-color: @accent;
+    background-color: @active-fill;
+    text-color:   @accent;
 }
 
 error-message {
-    padding:          12px;
-    background-color: @surface;
-    border:           2px 0px 0px 0px;
-    border-color:     @critical;
+    padding:          10px;
+    background-color: @crit-fill;
+    text-color:       @critical;
+    border:           1px;
+    border-color:     @bg3;
+    border-radius:    3px;
 }

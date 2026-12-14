@@ -14,11 +14,16 @@
     warning:  #d8a657;
     critical: #ea6962;
 
-    surface:  #1d2021F0;
+    /* Tints: accent colours mixed into bg0, used for selection and state. */
+    active-fill: #333e34;
+    warn-fill:   #473c29;
+    crit-fill:   #442e2d;
 
-    /* Theme.body is 16 px and Theme.caption 12 px at 96 dpi; rofi sizes fonts in points. */
-    font:          "JetBrainsMono Nerd Font 12";
-    font-caption:  "JetBrainsMono Nerd Font 9";
+    surface:  #1d2021;
+
+    /* Theme.body is 14 px and Theme.caption 11 px at 96 dpi; rofi sizes fonts in points. */
+    font:          "JetBrainsMono Nerd Font 10.5";
+    font-caption:  "JetBrainsMono Nerd Font 8.5";
 
     background-color: transparent;
     text-color:       @fg0;

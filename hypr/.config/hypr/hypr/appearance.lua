@@ -2,7 +2,7 @@
 
 hl.config({
     general = {
-        gaps_in = 2,
+        gaps_in = 3,
         gaps_out = 5,
         border_size = 2,
         col = {
@@ -14,7 +14,7 @@ hl.config({
     },
 
     decoration = {
-        rounding = 0,
+        rounding = 3,
         blur = {
             enabled = true,
             size = 3,
