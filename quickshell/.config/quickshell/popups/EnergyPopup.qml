@@ -208,11 +208,4 @@ PopupSurface {
             }
         }
     }
-
-    LinkRow {
-        icon: "󰐥"
-        label: "Session"
-        detail: "Lock, sleep, reboot"
-        onClicked: PopupManager.push("power")
-    }
 }

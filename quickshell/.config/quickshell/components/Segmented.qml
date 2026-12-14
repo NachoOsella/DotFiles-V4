@@ -15,11 +15,13 @@ Rectangle {
 
     signal selected(var value)
 
+    implicitWidth: segments.implicitWidth + 4
     implicitHeight: (small ? 20 : 28) + 4
     radius: Theme.radius
     color: Theme.bg1
 
     RowLayout {
+        id: segments
         anchors.fill: parent
         anchors.margins: 2
         spacing: 2
