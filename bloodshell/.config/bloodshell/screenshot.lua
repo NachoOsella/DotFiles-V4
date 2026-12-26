@@ -121,9 +121,9 @@ local shade = component(function(p)
         { "rect", 0, r.y, r.x, r.h, dark }, { "rect", r.x + r.w, r.y, m.width - r.x - r.w, r.h, dark },
       },
     },
-    row { valign = "start", x = r.x, y = r.y, w = r.w, h = r.h, border = edge, border_width = 2 },
+    row { valign = "start", align_self = "start", x = r.x, y = r.y, w = r.w, h = r.h, border = edge, border_width = 2 },
     r.w > 0 and row {
-      h = 26, pad_x = 8, radius = T.radius, bg = T.surface, border = T.border, valign = "start", x = r.x, y = below and r.y + r.h + 6 or math.max(8, r.y - 32),
+      h = 26, pad_x = 8, radius = T.radius, bg = T.surface, border = T.border, valign = "start", align_self = "start", x = r.x, y = below and r.y + r.h + 6 or math.max(8, r.y - 32),
       ui.caption(label, T.fg0, { max_w = 480 }),
     },
   }
@@ -167,7 +167,7 @@ overlay {
   view = function(m)
     return stack {
       image { src = s.frame, w = m.width, h = m.height, fit = "cover" },
-      row { w = m.width, h = m.height, cursor = rec.mode == "region" and "crosshair" or "pointer", 
+      row { w = m.width, h = m.height, cursor = rec.mode == "region" and "crosshair" or "pointer",
         -- El motor da la posición de 0 a 1.
         on_move = function(x, y) on_pointer(m, x * m.width, y * m.height, "move") end,
         on_drag = function(x, y, stage) on_pointer(m, x * m.width, y * m.height, stage) end,

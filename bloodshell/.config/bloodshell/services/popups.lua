@@ -13,6 +13,7 @@ local inside, chip, entered, leaving, anchored = false, nil, false, nil, nil
 function M.screen() return s.screen end
 function M.can_go_back() return #s.stack > 0 end
 function M.is_open(name, screen) return s.active == name and (not screen or s.screen == screen) end
+function M.is_any() return s.active ~= nil end
 -- El menú que se abrió desde la barra: su módulo queda resaltado aunque se haya entrado a otro.
 local function root() return s.stack[1] or s.active or pending.name end
 function M.is_root(name, screen) return root() == name and (s.screen or pending.screen) == screen end

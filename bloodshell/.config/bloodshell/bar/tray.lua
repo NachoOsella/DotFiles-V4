@@ -1,5 +1,6 @@
 -- Bandeja. El menú de cada programa se dibuja con los colores de la barra.
 local T, S, ui = require("theme"), require("settings"), require("lib.ui")
+local popups = require("services.popups")
 local open = state { item = nil, screen = nil, path = {} }
 local M = {}
 
@@ -10,9 +11,13 @@ end
 local function show(item, screen)
   if open.item == item.id then return close() end
   close()
+  popups.close()
   tray.open_menu(item.id)
   open.item, open.screen = item.id, screen
 end
+
+-- Un menú a la vez, también con los de la barra y la captura.
+watch(function() return popups.is_any() end, function(on) if on then close() end end)
 
 local function source(item)
   -- Un nombre se busca en el tema; una ruta o los píxeles que mandó el programa van directo.
