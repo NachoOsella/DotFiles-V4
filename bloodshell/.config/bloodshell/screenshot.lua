@@ -1,0 +1,184 @@
+-- Captura y grabación. Primero se congela la pantalla, así sale lo que había al abrir. Se elige
+-- arrastrando una zona, haciendo clic en una ventana o en un monitor.
+local T, S, ui, popups, rec = require("theme"), require("settings"), require("lib.ui"), require("services.popups"), require("services.recording")
+local SCRIPTS = (env.HOME or "") .. "/.config/hypr/scripts"
+
+local s = state { frame = nil, drag = nil, hover = nil, inside = false }
+-- Las ventanas del escritorio que se ve, en coordenadas de la pantalla congelada.
+local windows, saving = {}, nil
+
+local function failed(why)
+  exec { "notify-send", "-a", "Screenshot", "-u", "critical", "Screenshot failed", why }
+  popups.close()
+end
+
+local function load_windows(clients, m)
+  windows = {}
+  for _, c in ipairs(json.decode(clients) or {}) do
+    if c.mapped and not c.hidden and c.workspace.id == m.workspace then
+      windows[#windows + 1] = { title = c.title ~= "" and c.title or c.class, x = c.at[1] - m.x, y = c.at[2] - m.y, w = c.size[1], h = c.size[2], floating = c.floating and 1 or 0, order = c.focusHistoryID }
+    end
+  end
+  -- Las flotantes están encima; entre iguales, la usada más recientemente.
+  table.sort(windows, function(a, b) if a.floating ~= b.floating then return a.floating > b.floating end return a.order < b.order end)
+end
+
+watch(function() return popups.is_open("screenshot") and popups.screen() end, function(screen)
+  if screen then
+    rec.record_mode, rec.requested = rec.requested, false
+    for _, m in ipairs(hypr.monitors) do
+      if m.name == screen then hypr.query("j/clients", function(text) load_windows(text, m) end) end
+    end
+    local path = (env.XDG_RUNTIME_DIR or "/tmp") .. "/bloodshell-freeze-" .. screen .. "-" .. math.floor(time.now() * 1000) .. ".ppm"
+    capture(screen, path, function(ok)
+      if not ok then return failed("Could not freeze the screen.") end
+      if popups.is_open("screenshot") then s.frame = path else exec { "rm", "-f", path } end
+    end)
+  else
+    -- Cada cuadro pesa unos 6 MB: se borra, salvo que el script todavía lo necesite.
+    if s.frame and saving ~= s.frame then exec { "rm", "-f", s.frame } end
+    s.frame, s.drag, s.hover, s.inside, saving = nil, nil, nil, false, nil
+  end
+end)
+
+local function set_mode(mode) rec.mode, s.drag, s.hover = mode, nil, nil end
+
+-- Guarda lo congelado y borra el cuadro cuando el script terminó de leerlo.
+local function save(args)
+  saving = s.frame
+  local cmd = { "sh", "-c", 'frame=$1; shift; "$@"; rm -f "$frame"', "sh", s.frame, SCRIPTS .. "/screenshot-all.sh", "--frozen", s.frame }
+  for _, a in ipairs(args) do cmd[#cmd + 1] = tostring(a) end
+  popups.close()
+  exec(cmd)
+end
+-- Lo que mira la pantalla en vivo espera a que el compositor saque la capa de encima.
+local function live(f)
+  popups.close()
+  timer(60, f)
+end
+
+local function round(v) return math.floor(v + 0.5) end
+local function region(m, r)
+  local x, y, w, h = round(r.x), round(r.y), round(r.w), round(r.h)
+  if rec.record_mode then return live(function() rec.start { "region", m.name, x, y, w, h } end) end
+  save { m.width, m.height, x, y, w, h }
+end
+local function whole(m)
+  if rec.record_mode then return live(function() rec.start { "monitor", m.name } end) end
+  save {}
+end
+local function all()
+  if rec.record_mode then return live(function() rec.start { "all" } end) end
+  live(function() exec { SCRIPTS .. "/screenshot-all.sh" } end)
+end
+
+local function window_at(x, y)
+  for _, w in ipairs(windows) do if x >= w.x and x < w.x + w.w and y >= w.y and y < w.y + w.h then return w end end
+end
+local function selection()
+  local d = s.drag
+  return d and { x = math.min(d.x, d.to_x), y = math.min(d.y, d.to_y), w = math.abs(d.to_x - d.x), h = math.abs(d.to_y - d.y) }
+end
+
+local function on_pointer(m, x, y, stage)
+  local mode = rec.mode
+  if stage == "move" then
+    s.inside = true
+    if mode == "window" then s.hover = window_at(x, y) end
+  elseif stage == "start" then
+    if mode == "region" then s.drag = { x = x, y = y, to_x = x, to_y = y } end
+  elseif stage == "drag" then
+    if s.drag then s.drag = { x = s.drag.x, y = s.drag.y, to_x = math.max(0, math.min(m.width, x)), to_y = math.max(0, math.min(m.height, y)) } end
+  elseif mode == "monitor" then
+    whole(m)
+  elseif mode == "window" then
+    local w = window_at(x, y)
+    if w then region(m, w) end
+  else
+    -- Un arrastre mínimo es un clic sin querer.
+    local r = selection()
+    if r and r.w >= 4 and r.h >= 4 then region(m, r) else s.drag = nil end
+  end
+end
+
+-- Oscurece todo menos lo elegido.
+local shade = component(function(p)
+  local m, mode, edge = p.monitor, rec.mode, rec.record_mode and T.critical or T.accent
+  if mode == "monitor" then
+    if not s.inside then return row { w = m.width, h = m.height, bg = "#00000040" } end
+    return row { w = m.width, h = m.height, border = edge, border_width = 3 }
+  end
+  local r = mode == "window" and s.hover or mode == "region" and selection() or nil
+  local dark = "#00000080"
+  if not r then return row { w = m.width, h = m.height, bg = dark } end
+  local label = (mode == "window" and r.title .. "  " or "") .. round(r.w) .. " × " .. round(r.h)
+  local below = r.y + r.h + 26 + 12 < m.height
+  return stack {
+    w = m.width, h = m.height,
+    canvas {
+      w = m.width, h = m.height,
+      draw = {
+        { "rect", 0, 0, m.width, r.y, dark }, { "rect", 0, r.y + r.h, m.width, m.height - r.y - r.h, dark },
+        { "rect", 0, r.y, r.x, r.h, dark }, { "rect", r.x + r.w, r.y, m.width - r.x - r.w, r.h, dark },
+      },
+    },
+    row { valign = "start", x = r.x, y = r.y, w = r.w, h = r.h, border = edge, border_width = 2 },
+    r.w > 0 and row {
+      h = 26, pad_x = 8, radius = T.radius, bg = T.surface, border = T.border, valign = "start", x = r.x, y = below and r.y + r.h + 6 or math.max(8, r.y - 32),
+      ui.caption(label, T.fg0, { max_w = 480 }),
+    },
+  }
+end)
+
+local toolbar = component(function()
+  local mode, record = rec.mode, rec.record_mode
+  local function b(o)
+    o.height, o.pad = 36, 12
+    return ui.icon_button(o)
+  end
+  local function choose(name, icon, label) return b { icon = icon, label = label, selected = mode == name, on_click = function() set_mode(name) end } end
+  return stack {
+    align_self = "center", valign = "start", y = S.bar_height + 16, bg = T.surface, border = T.border, radius = T.radius, clip = true, on_drag = function() end,
+    row {
+      pad = 7, gap = 4,
+      choose("region", "󰆞", "Region"), choose("window", "󰖲", "Window"), choose("monitor", "󰍹", "Screen"), b { icon = "󰍺", label = "All", on_click = all },
+      row { w = 1, h = 36, bg = T.border },
+      b { icon = record and "󰑋" or "󰄀", label = record and "Record" or "Photo", color = record and T.critical or T.fg0, enabled = not rec.recording, on_click = function() rec.record_mode = not record end },
+      record and b { icon = rec.system_audio and "󰕾" or "󰖁", selected = rec.system_audio, on_click = function() rec.system_audio = not rec.system_audio end },
+      record and b { icon = rec.microphone and "󰍬" or "󰍭", selected = rec.microphone, on_click = function() rec.microphone = not rec.microphone end },
+    },
+    row { h = 2, bg = record and T.critical or T.accent, valign = "start" },
+  }
+end)
+
+local KEYS = { r = "region", w = "window", s = "monitor" }
+overlay {
+  name = "screenshot", namespace = "bloodshell:screenshot", each = "monitor", anchor = { "top", "bottom", "left", "right" }, reserve = -1, keyboard = "exclusive",
+  visible = function(m) return popups.is_open("screenshot", m.name) and s.frame ~= nil end,
+  on_key = function(key)
+    local k = key:lower()
+    if key == "Escape" then popups.close()
+    elseif KEYS[k] then set_mode(KEYS[k])
+    elseif k == "a" then all()
+    elseif key == "Tab" then if not rec.recording then rec.record_mode = not rec.record_mode end
+    elseif key == "Return" or key == "KP_Enter" then
+      for _, m in ipairs(hypr.monitors) do if popups.is_open("screenshot", m.name) then whole { name = m.name } end end
+    end
+  end,
+  view = function(m)
+    return stack {
+      image { src = s.frame, w = m.width, h = m.height, fit = "cover", cache = false },
+      row { w = m.width, h = m.height, cursor = rec.mode == "region" and "crosshair" or "pointer", on_pointer = function(x, y, stage) on_pointer(m, x, y, stage) end },
+      shade { monitor = m },
+      toolbar {},
+      row {
+        align_self = "center", valign = "end", y = -24, h = 30, pad_x = 12, bg = T.surface, border = T.border, radius = T.radius,
+        ui.caption("R region   W window   S screen   A all   Tab photo/record   Enter screen   Esc cancel"),
+      },
+    }
+  end,
+}
+-- `screenshot-<monitor> screen` captura el monitor con la capa ya abierta.
+watch(function() return hypr.monitors end, function(list)
+  for _, m in ipairs(list) do ipc.on("screenshot-" .. m.name, "screen", function() if s.frame and popups.is_open("screenshot", m.name) then whole(m) end end) end
+end)
