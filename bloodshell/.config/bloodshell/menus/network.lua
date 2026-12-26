@@ -52,7 +52,7 @@ local traffic = component(function()
       h = 18, gap = 12, ui.text("↓ " .. net.rate(network.down), T.label, T.aqua, { weight = 600 }), ui.text("↑ " .. net.rate(network.up), T.label, T.grey2, { weight = 600 }),
       spacer(), ui.caption("60 s"),
     },
-    ui.sparkline { h = 34, values = network.down_history, secondary = network.up_history, samples = 60, least = 100000, color = T.aqua, fill = T.net_fill, secondary_color = T.grey2 },
+    ui.sparkline { h = 34, values = network.down_history, secondary = network.up_history, samples = 30, least = 100000, color = T.aqua, fill = T.net_fill, secondary_color = T.grey2 },
   }
 end)
 
