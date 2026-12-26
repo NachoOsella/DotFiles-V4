@@ -17,13 +17,13 @@ local display = component(function()
   return stack {
     h = 84, radius = T.radius, bg = T.bg1, border = T.accent,
     row {
-      valign = "start", pad = { 6, 6, 0, 12 }, gap = 6,
-      input { key = "field", h = 28, text = calc.expression, focus = true, color = T.fg1, selection_color = T.bg4, size = T.title, text_align = "end",
+      valign = "start", pad = { 6, 6, 0, 12 }, gap = 12,
+      input { key = "field", h = 28, y = 2, text = calc.expression, focus = true, color = T.fg1, selection_color = T.bg4, size = T.title, text_align = "end",
         on_change = function(s) calc.expression = s end, on_submit = calc.commit },
       ui.icon_button { icon = "󰭜", enabled = calc.expression ~= "", on_click = calc.backspace },
     },
     row {
-      valign = "end", pad = { 0, 12, 8, 12 }, h = 44, cursor = result ~= "" and "pointer" or nil, on_click = result ~= "" and function() calc.copy(calc.preview) end or nil,
+      valign = "end", pad = { 0, 12, 12, 12 }, h = 49, cursor = result ~= "" and "pointer" or nil, on_click = result ~= "" and function() calc.copy(calc.preview) end or nil,
       ui.text(result, size, T.accent, { weight = 700, grow = 1, text_align = "end" }),
     },
   }

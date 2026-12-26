@@ -150,16 +150,18 @@ function M.list_row(o)
       o.sublabel and o.sublabel ~= "" and M.caption(o.sublabel, o.selected and T.grey2 or T.grey1),
     },
   }
+  local tail = { gap = 6, shrink = 0 }
   if o.hover_detail then
-    out[#out + 1] = stack {
+    tail[1] = stack {
       align = "center",
       M.caption(detail, o.selected and T.grey2 or T.grey1, { show = "idle", align_self = "end", shrink = 0 }),
       M.caption(o.hover_detail, T.accent, { show = "hover", align_self = "end", shrink = 0 }),
     }
   elseif detail ~= "" then
-    out[#out + 1] = M.caption(detail, o.selected and T.grey2 or T.grey1, { shrink = 0 })
+    tail[1] = M.caption(detail, o.selected and T.grey2 or T.grey1, { shrink = 0 })
   end
-  if o.trailing then out[#out + 1] = o.trailing end
+  if o.trailing then tail[#tail + 1] = o.trailing end
+  if #tail > 0 then out[#out + 1] = row(tail) end
   return row(out)
 end
 
