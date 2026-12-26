@@ -1,7 +1,7 @@
--- Calculadora para usar con el puntero; escribir también anda.
+-- Calculator to use with the pointer; typing works too.
 local T, S, ui, util, calc, popups = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("services.calculator"), require("services.popups")
 
--- { etiqueta, lo que hace, clase }
+-- { label, what it does, class }
 local KEYS = {
   { "C", calc.clear, "op" }, { "(", "(", "op" }, { ")", ")", "op" }, { "÷", "/", "op" },
   { "7", "7" }, { "8", "8" }, { "9", "9" }, { "×", "*", "op" },
@@ -12,7 +12,7 @@ local KEYS = {
 
 local display = component(function()
   local result = calc.preview ~= "" and "= " .. calc.preview or ""
-  -- Un resultado largo se achica hasta entrar.
+  -- A long result shrinks until it fits.
   local size = math.max(T.body, math.min(T.display, math.floor(T.display * 18 / math.max(18, #result))))
   return stack {
     h = 84, radius = T.radius, bg = T.bg1, border = T.accent,

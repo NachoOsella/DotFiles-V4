@@ -1,4 +1,4 @@
--- Lo que muestra el indicador de volumen, micrófono y brillo.
+-- What the volume, microphone, and brightness indicator shows.
 local popups = require("services.popups")
 local M = state { shown = false, screen = nil, icon = "", percent = 0, max = 100, muted = false }
 local hide

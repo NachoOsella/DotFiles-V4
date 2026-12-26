@@ -1,4 +1,4 @@
--- Volumen, micrófono y brillo, abajo al centro del monitor enfocado.
+-- Volume, microphone, and brightness, at the bottom center of the focused monitor.
 local T, S, ui, osd = require("theme"), require("settings"), require("lib.ui"), require("services.osd")
 
 overlay {

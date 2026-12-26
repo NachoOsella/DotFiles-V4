@@ -1,4 +1,4 @@
--- Las cuentas las hace qalc, así que unidades, monedas y funciones andan como en rofi-calc.
+-- qalc does the math, so units, currencies, and functions work as they do in rofi-calc.
 local util = require("lib.util")
 local M = state { expression = "", preview = "", history = {} }
 
@@ -8,12 +8,12 @@ watch(function() return M.expression end, function(expression)
   wait = timer(120, function()
     wait = nil
     local input = expression:match("^%s*(.-)%s*$")
-    -- Sin números qalc lee palabras sueltas como unidades ("foo" son femtobar).
+    -- Without digits, qalc reads loose words as units ("foo" is femtobar).
     if not input:find("%d") then M.preview = "" return end
     exec({ "qalc", "-t", "-set", "upxrates 0", input }, function(out, code)
       if M.expression ~= expression then return end
       local result = out:match("^%s*(.-)%s*$")
-      -- qalc repite lo que no entiende.
+      -- qalc echoes back what it does not understand.
       M.preview = code == 0 and result ~= input and result or ""
     end)
   end)

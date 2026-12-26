@@ -1,4 +1,4 @@
--- CPU, memoria, disco, temperaturas y los procesos más pesados.
+-- CPU, memory, disk, temperatures, and the heaviest processes.
 local T, S, ui, util, tel, popups = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("services.telemetry"), require("services.popups")
 local processes = require("menus.processes")
 

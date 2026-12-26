@@ -1,6 +1,6 @@
--- Módulo de la barra: una pastilla de 22 px cuya zona de clic llega al borde de la pantalla.
--- chip { name = "sound", screen, tone = "warn"|"crit", contenido..., on_click, on_right_click, ... }
--- Con `name` abre ese menú y queda verde mientras está abierto.
+-- Bar module: a 22 px pill whose click area reaches the edge of the screen.
+-- chip { name = "sound", screen, tone = "warn"|"crit", content..., on_click, on_right_click, ... }
+-- With `name` it opens that menu and stays green while the menu is open.
 local T, S, ui, popups = require("theme"), require("settings"), require("lib.ui"), require("services.popups")
 local M = {}
 
@@ -28,13 +28,13 @@ function M.chip(n)
   return row(n)
 end
 
--- Color de los íconos y de los textos según el estado del módulo.
+-- Color of the icons and texts, depending on the module state.
 function M.colors(name, screen, tone)
   if popups.is_root(name, screen) then return T.accent, T.fg1 end
   local c = tone == "crit" and T.critical or tone == "warn" and T.warning or T.fg0
   return c, c
 end
 function M.icon(s, color, o) return ui.icon(s, o and o.size or T.bar_icon, color, o) end
--- Número con el ancho reservado, para que la barra no se mueva.
+-- Number with its width reserved, so the bar does not move.
 function M.number(s, color, reserve) return ui.text(s, T.bar_text, color, { reserve = reserve or "100%", text_align = "end", elide = false }) end
 return M

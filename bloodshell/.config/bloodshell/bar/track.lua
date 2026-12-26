@@ -1,4 +1,4 @@
--- El tema que suena. La pastilla se llena con el avance: verde si suena, gris si está en pausa.
+-- The track that is playing. The pill fills with the progress: green while playing, gray when paused.
 local T, S, player, popups = require("theme"), require("settings"), require("services.player"), require("services.popups")
 local C = require("bar.chip")
 

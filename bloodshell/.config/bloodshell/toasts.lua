@@ -1,4 +1,4 @@
--- Avisos: arriba a la derecha del monitor enfocado, tres a la vez.
+-- Toasts: top right of the focused monitor, three at a time.
 local S, inbox, popups, card = require("settings"), require("services.inbox"), require("services.popups"), require("card")
 
 toast_stack {
@@ -7,7 +7,7 @@ toast_stack {
   visible = function(m) return popups.focused_screen() == m.name end,
   items = function() return inbox.toasts end,
   render = function(n)
-    -- Las críticas esperan a que las atiendan, salvo que la aplicación haya pedido un tiempo.
+    -- Critical ones wait until they are handled, unless the app has asked for a time.
     local ms = n.timeout > 0 and math.min(S.notification_max, math.max(S.notification_min, n.timeout)) or n.urgency == 2 and 0 or S.notification_timeout
     return card { item = n, toast = true, timeout = ms }
   end,

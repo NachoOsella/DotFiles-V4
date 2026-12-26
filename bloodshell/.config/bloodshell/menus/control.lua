@@ -1,10 +1,10 @@
--- Resumen de todo. Cada flecha entra al menú de esa parte; Volver o Escape regresan acá.
+-- Summary of everything. Each arrow opens the menu for that part; Back or Escape returns here.
 local T, S, ui, util, popups = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("services.popups")
 local sound, energy, inbox, net, bt = require("services.sound"), require("services.energy"), require("services.inbox"), require("services.net"), require("services.bt")
 local session, light, tel, player = require("services.session"), require("services.light"), require("services.telemetry"), require("services.player")
 local processes, mini = require("menus.processes"), require("menus.mini_player")
 
--- Azulejo partido: a la izquierda prende y apaga, la flecha entra a su menú.
+-- Split tile: on the left it turns the feature on and off, and the arrow opens its menu.
 local function tile(o)
   local off, on = o.enabled == false, o.on
   local hover, menu = on and T.active_hover or T.bg2, o.menu and function() popups.push(o.menu) end

@@ -1,4 +1,4 @@
--- Salidas y entradas con su nivel, y después el volumen de cada aplicación.
+-- Outputs and inputs with their level, then the volume of each application.
 local T, S, ui, util, popups, sound = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("services.popups"), require("services.sound")
 
 local function device_icon(n, input)

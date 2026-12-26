@@ -1,7 +1,7 @@
--- Una notificación, igual en los avisos y en el centro.
+-- One notification, the same in toasts and in the center.
 local T, S, ui, inbox, popups = require("theme"), require("settings"), require("lib.ui"), require("services.inbox"), require("services.popups")
 
--- Los chats mandan la foto de quien escribe como una imagen chica y cuadrada. Lo demás es una vista previa.
+-- Chat apps send the photo of the sender as a small square image. Anything else is a preview.
 local function is_avatar(w, h) return w > 0 and h > 0 and math.max(w, h) <= 512 and w / h >= 0.8 and w / h <= 1.25 end
 
 return function(p)
@@ -64,7 +64,7 @@ return function(p)
           gap = 4, h = 20,
           ui.text(n.summary ~= "" and n.summary or n.app, T.label, critical and T.critical or T.fg1, { weight = 600, grow = 1 }),
           spacer(4), ui.caption(who, T.grey0, { shrink = 0 }),
-          -- El lugar del botón está siempre, para que la hora no salte cuando aparece.
+          -- The button's space is always reserved, so the time does not jump when it appears.
           stack { w = 20, h = 20, row { show = "hover", ui.icon_button { icon = "󰅖", height = 20, size = T.label, on_click = function() notifications.dismiss(n.id) end } } },
         },
         n.body ~= "" and ui.text(n.body, T.caption + 1, T.grey2, { markup = true, lines = 4, leading = 1.1 }),

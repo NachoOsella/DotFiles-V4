@@ -1,5 +1,5 @@
--- Barra, menús, avisos, OSD y captura de pantalla para Hyprland, en Gruvbox Material Dark Hard.
--- Los colores y tamaños salen de theme.lua y las medidas de settings.lua.
+-- Bar, menus, toasts, OSD and screenshots for Hyprland, in Gruvbox Material Dark Hard.
+-- Colors and sizes come from theme.lua, and the measures come from settings.lua.
 local T = require("theme")
 defaults { font = T.font, size = T.body, color = T.fg0 }
 
@@ -12,7 +12,7 @@ require("toasts")
 require("osd")
 require("screenshot")
 
--- Los atajos actúan sobre el monitor enfocado.
+-- Shortcuts act on the focused monitor.
 local function toggle(name) popups.toggle(name, popups.focused_screen()) end
 for f, name in pairs {
   toggleControlCenter = "control", toggleNotificationCenter = "notifications", togglePowerMenu = "power", toggleCalculator = "calculator",
@@ -22,7 +22,7 @@ ipc.on("shell", "togglePopup", toggle)
 ipc.on("shell", "closePopups", popups.close)
 ipc.on("shell", "showVolumeOsd", sound.show)
 ipc.on("shell", "showBrightnessOsd", light.show)
--- Corta la grabación si hay una; si no, abre la captura en modo grabar.
+-- Stops the recording if there is one; otherwise opens the screenshot tool in record mode.
 ipc.on("shell", "toggleRecording", function()
   if recording.recording then return recording.stop() end
   recording.requested = true

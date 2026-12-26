@@ -1,5 +1,5 @@
--- Interruptores de la sesión que no son de ningún dispositivo: no dormirse, luz nocturna, y las
--- acciones que terminan la sesión.
+-- Session switches that do not belong to any device: keep awake, night light, and the
+-- actions that end the session.
 local M = state { awake = false, night = false, night_available = false }
 
 function M.toggle_awake()

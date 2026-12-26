@@ -1,20 +1,20 @@
--- Un menú a la vez. Los que se abren desde otro (centro de control → red) se apilan, así Volver y
--- Escape regresan a donde se estaba.
+-- One menu at a time. Menus opened from another one (control center → network) are stacked, so Back
+-- and Escape return to where you were.
 local T, S, ui = require("theme"), require("settings"), require("lib.ui")
 local M = {}
 
 local s = state { active = nil, screen = nil, stack = {} }
--- Entre cerrar un menú y abrir el siguiente hay una espera: este es el que viene.
+-- There is a wait between closing one menu and opening the next: this is the one coming next.
 local pending = state { name = nil, screen = nil }
 local switching
--- Dónde está el puntero, para cerrar al irse. No se dibuja con esto, así que no hace falta `state`.
+-- Where the pointer is, to close when it leaves. Nothing is drawn from this, so it does not need `state`.
 local inside, chip, entered, leaving, anchored = false, nil, false, nil, nil
 
 function M.screen() return s.screen end
 function M.can_go_back() return #s.stack > 0 end
 function M.is_open(name, screen) return s.active == name and (not screen or s.screen == screen) end
 function M.is_any() return s.active ~= nil end
--- El menú que se abrió desde la barra: su módulo queda resaltado aunque se haya entrado a otro.
+-- The menu opened from the bar: its module stays highlighted even after entering another one.
 local function root() return s.stack[1] or s.active or pending.name end
 function M.is_root(name, screen) return root() == name and (s.screen or pending.screen) == screen end
 
@@ -49,7 +49,7 @@ function M.toggle(name, screen)
   if M.is_root(name, screen) then M.close() else M.open(name, screen) end
 end
 
--- Abre `name` en lugar del actual y lo recuerda.
+-- Opens `name` in place of the current one and remembers it.
 function M.push(name)
   if not s.active then return end
   local stack = {}
@@ -70,7 +70,7 @@ function M.focused_screen()
   return hypr.focused_monitor ~= "" and hypr.focused_monitor or M.first_screen
 end
 
--- Se cierra solo 700 ms después de que el puntero sale del menú y de su módulo, si llegó a entrar.
+-- Closes by itself 700 ms after the pointer leaves the menu and its module, if it had entered.
 local function check_pointer()
   if leaving then leaving:stop(); leaving = nil end
   if s.active and entered and not inside and chip ~= anchored then
@@ -84,7 +84,7 @@ end
 
 -- menu { name, anchor = "clock", width, keyboard, title, detail, actions, body = f(monitor), on_open,
 --        on_close, on_key }
--- Los menús que se abrieron desde el centro de control se quedan bajo su módulo.
+-- Menus opened from the control center stay under their module.
 function M.menu(o)
   local function anchor()
     local at = #s.stack > 0 and o.anchor and "control" or o.anchor and (type(o.anchor) == "function" and o.anchor() or o.anchor) or "center"

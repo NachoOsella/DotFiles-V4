@@ -1,4 +1,4 @@
--- La barra: escritorios a la izquierda, lo que suena al centro, estado a la derecha.
+-- The bar: workspaces on the left, what is playing in the center, status on the right.
 local T, S, ui, popups = require("theme"), require("settings"), require("lib.ui"), require("services.popups")
 local sound, energy, inbox, net, bt = require("services.sound"), require("services.energy"), require("services.inbox"), require("services.net"), require("services.bt")
 local telemetry = require("services.telemetry")
@@ -37,7 +37,7 @@ local volume = component(function(m)
   }
 end)
 
--- Solo con la memoria casi llena.
+-- Only when memory is nearly full.
 local pressure = component(function(m)
   local ratio = system.memory.ratio
   if ratio < S.memory_warning then return {} end
@@ -82,7 +82,7 @@ end)
 
 local session = component(function(m)
   local active = popups.is_root("power", m.name)
-  -- Es el último: el borde de la pantalla también lo abre.
+  -- It is the last one: the edge of the screen opens it too.
   return C.chip {
     name = "power", screen = m.name, w = 28, pad_x = 0, hit_right = S.bar_padding,
     C.icon("", active and T.accent or T.grey1, { size = T.bar_icon - 1, hover_color = not active and T.critical or nil }),
@@ -96,7 +96,7 @@ window {
     return stack {
       bg = T.bg0,
       row { h = 1, bg = T.border, valign = "end" },
-      -- De acá cuelgan los menús que se abren con un atajo y no tienen módulo.
+      -- The menus that open with a shortcut and have no module hang from here.
       row { key = "center", w = 1, h = S.bar_height, align_self = "center" },
       bar_layout {
         h = S.bar_height, pad_x = S.bar_padding, gap = 16,

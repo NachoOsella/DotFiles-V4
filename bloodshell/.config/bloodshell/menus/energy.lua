@@ -1,4 +1,4 @@
--- Batería, perfil, brillo y no dormirse.
+-- Battery, profile, brightness, and keeping awake.
 local T, S, ui, util, popups = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("services.popups")
 local energy, light, session = require("services.energy"), require("services.light"), require("services.session")
 

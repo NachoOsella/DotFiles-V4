@@ -1,5 +1,5 @@
--- Colores y textos de la telemetría. La CPU se mide siempre, así el gráfico ya tiene historia al
--- abrir un menú; temperaturas, disco y procesos se leen solo mientras se ven.
+-- Telemetry colors and texts. The CPU is always measured, so its graph already has history when a
+-- menu opens. Temperatures, disk, and processes are read only while they are shown.
 local T = require("theme")
 local M = { samples = 60 }
 system.keep("cpu")

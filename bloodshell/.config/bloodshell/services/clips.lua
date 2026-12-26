@@ -1,4 +1,4 @@
--- El historial de cliphist. Las imágenes se decodifican a la carpeta de la sesión cuando se ven.
+-- The cliphist history. Images are decoded into the session folder when they are shown.
 local util = require("lib.util")
 local M = state { entries = {}, loading = false, ready = {} }
 local DIR = (env.XDG_RUNTIME_DIR or "/tmp") .. "/bloodshell-clipboard"
@@ -28,7 +28,7 @@ function M.refresh()
     if code == 0 then M.entries = parse(out) end
   end)
 end
--- Devuelve la ruta cuando la miniatura está lista; la primera vez la pide.
+-- Returns the path once the thumbnail is ready; the first time, it requests it.
 local asked = {}
 function M.thumbnail(entry)
   if not asked[entry.id] then

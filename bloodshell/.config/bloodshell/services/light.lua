@@ -1,4 +1,4 @@
--- Brillo de la pantalla, con su indicador.
+-- Screen brightness, with its indicator.
 local util = require("lib.util")
 local osd = require("services.osd")
 local M = {}

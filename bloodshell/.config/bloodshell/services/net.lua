@@ -1,7 +1,7 @@
--- Textos e íconos de la red.
+-- Network texts and icons.
 local util = require("lib.util")
 local M = {}
--- El tráfico se mide siempre, como la CPU: el gráfico ya tiene historia al abrir el menú.
+-- Traffic is always measured, like the CPU: the graph already has history when the menu opens.
 network.keep("traffic")
 function M.connected() return network.wifi_connected or network.wired_connected end
 function M.label()

@@ -1,4 +1,4 @@
--- Escritorios: verde el enfocado, rojo el que pide atención, apagados los vacíos.
+-- Workspaces: green is the focused one, red is the one asking for attention, empty ones are dimmed.
 local T, S = require("theme"), require("settings")
 
 local function focus(what) hypr.dispatch("hl.dsp.focus({workspace = " .. what .. "})") end
