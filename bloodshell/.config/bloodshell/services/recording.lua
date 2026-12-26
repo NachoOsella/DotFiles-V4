@@ -1,6 +1,6 @@
--- Grabación de pantalla con gpu-screen-recorder, por el script de hypr/scripts.
+-- Screen recording with gpu-screen-recorder, through the hypr/scripts script.
 local M = state { recording = false, record_mode = false, mode = "region", system_audio = true, microphone = false, elapsed = 0 }
-M.requested = false -- La próxima captura se abre en modo grabar.
+M.requested = false -- The next screenshot opens in record mode.
 local job, clock, started
 
 function M.elapsed_text() return string.format("%d:%02d", math.floor(M.elapsed / 60), M.elapsed % 60) end
@@ -9,7 +9,7 @@ local function finished(out, code, errors)
   clock:stop()
   job, M.recording = nil, false
   local file = out:match("^%s*(.-)%s*$")
-  -- Cortar con SIGINT es lo normal, y el grabador puede avisarlo con un código distinto de cero.
+  -- Stopping with SIGINT is normal, and the recorder may report it with a nonzero exit code.
   if file ~= "" and (code == 0 or M.elapsed > 0) then
     exec { "sh", "-c", [=[[ -s "$1" ] || exit 1
 python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$1" | wl-copy --type text/uri-list

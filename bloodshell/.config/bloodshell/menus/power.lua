@@ -1,4 +1,4 @@
--- Sesión. Reiniciar y apagar piden confirmación: el mismo botón o tecla otra vez.
+-- Session. Reboot and power off ask for confirmation: press the same button or key again.
 local T, ui, tel, popups = require("theme"), require("lib.ui"), require("services.telemetry"), require("services.popups")
 local ask = state { action = nil }
 

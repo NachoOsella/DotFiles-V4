@@ -1,4 +1,4 @@
--- Lo que suena: carátula, avance y controles. El volumen está en Sonido.
+-- What is playing: cover art, progress, and controls. The volume is in Sound.
 local T, ui, util, player, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.player"), require("services.popups")
 
 local wheel = player.wheel()

@@ -1,4 +1,4 @@
--- Lo que aparece solo mientras importa: grabación, pantalla compartida, micrófono y no dormirse.
+-- What shows up only while it matters: recording, screen sharing, microphone, and keeping awake.
 local T, sound, recording, session, popups = require("theme"), require("services.sound"), require("services.recording"), require("services.session"), require("services.popups")
 local C = require("bar.chip")
 

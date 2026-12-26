@@ -1,4 +1,4 @@
--- PipeWire: volúmenes, dispositivos y qué aplicación usa el micrófono.
+-- PipeWire: volumes, devices, and which app uses the microphone.
 local util = require("lib.util")
 local osd = require("services.osd")
 local M = {}
@@ -7,17 +7,17 @@ local function node(id) return util.find(audio.nodes, function(n) return n.id ==
 function M.sink() return node(audio.sink) end
 function M.source() return node(audio.source) end
 
--- Solo salidas y entradas físicas: las virtuales de procesamiento no son para elegir.
+-- Only physical outputs and inputs: virtual processing nodes are not for picking.
 function M.outputs() return util.filter(audio.nodes, function(n) return n.kind == "sink" and not n.virtual end) end
 function M.inputs() return util.filter(audio.nodes, function(n) return n.kind == "source" and not n.virtual end) end
 function M.streams() return util.filter(audio.nodes, function(n) return n.kind == "stream" end) end
 function M.captures() return util.filter(audio.nodes, function(n) return n.kind == "capture" end) end
--- El portal de Hyprland llama "xdph-streaming-*" a lo que comparte.
+-- The Hyprland portal names what it shares "xdph-streaming-*".
 function M.screen_shared()
   return util.find(audio.nodes, function(n) return n.name:sub(1, 14) == "xdph-streaming" end) ~= nil
 end
 
--- Acorta nombres de ALSA como "Core Ultra 200V Series Processors HD Audio Speaker".
+-- Shortens ALSA names like "Core Ultra 200V Series Processors HD Audio Speaker".
 function M.label(n)
   if not n then return "" end
   local s = n.description ~= "" and n.description or n.nick ~= "" and n.nick or n.name
@@ -63,8 +63,8 @@ function M.set_mic_volume(v)
   audio.set_mic_volume(util.clamp(v, 0, 1.5))
 end
 
--- El indicador también sale si el volumen cambió desde afuera, pero no al arrancar ni al cambiar de
--- dispositivo.
+-- The indicator also shows when the volume changed from outside, but not at startup or when
+-- switching devices.
 watch(function() return { audio.available and audio.sink, audio.volume, audio.muted } end, function(now, was)
   if now[1] and now[1] == was[1] then M.show() end
 end)

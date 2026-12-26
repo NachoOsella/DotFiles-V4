@@ -18,7 +18,7 @@ function M.take(list, n)
   for i = 1, math.min(n, #list) do out[i] = list[i] end
   return out
 end
--- Copia ordenada, sin tocar la lista que publicó el servicio.
+-- Sorted copy, without touching the list the service published.
 function M.sorted(list, before)
   local out = M.map(list, function(v) return v end)
   table.sort(out, before)
@@ -29,7 +29,7 @@ function M.prepend(item, list, max)
   for i = 1, math.min(#list, (max or #list + 1) - 1) do out[#out + 1] = list[i] end
   return out
 end
--- Une las partes que no están vacías.
+-- Joins the parts that are not empty.
 function M.join(sep, ...)
   local out = {}
   for _, v in ipairs { ... } do if v and v ~= "" then out[#out + 1] = v end end

@@ -1,7 +1,7 @@
--- Qué reproductor se muestra y lo que se le puede pedir. Spotify gana entre los que están igual.
+-- Which player is shown and what can be asked of it. Spotify wins among equal players.
 local util = require("lib.util")
 local M = {}
--- El que se eligió a mano en el menú; se olvida al cerrarlo.
+-- The one picked by hand in the menu; it is forgotten when the menu closes.
 M.choice = state { id = nil }
 
 local function is_spotify(p)
@@ -37,7 +37,7 @@ end
 local LOOP = { None = "Playlist", Playlist = "Track", Track = "None" }
 function M.cycle_loop(p) media.set_loop(p.id, LOOP[p.loop] or "None") end
 
--- Un cambio de tema por muesca, también con ruedas de alta resolución y paneles táctiles.
+-- One track change per notch, also with high-resolution wheels and touchpads.
 function M.wheel()
   local sum = 0
   return function(steps)
@@ -49,7 +49,7 @@ function M.wheel()
   end
 end
 
--- Las carátulas de internet se bajan una vez a la carpeta de la sesión.
+-- Cover art from the internet is downloaded once, into the session folder.
 local covers = state {}
 local asked = {}
 function M.art(p)

@@ -1,10 +1,10 @@
--- Captura y grabación. Primero se congela la pantalla, así sale lo que había al abrir. Se elige
--- arrastrando una zona, haciendo clic en una ventana o en un monitor.
+-- Screenshot and recording. The screen is frozen first, so the shot shows what was there when it
+-- opened. Pick an area by dragging, or click a window or a monitor.
 local T, S, ui, popups, rec = require("theme"), require("settings"), require("lib.ui"), require("services.popups"), require("services.recording")
 local SCRIPTS = (env.HOME or "") .. "/.config/hypr/scripts"
 
 local s = state { frame = nil, drag = nil, hover = nil, inside = false }
--- Las ventanas del escritorio que se ve, en coordenadas de la pantalla congelada.
+-- The windows on the visible desktop, in the coordinates of the frozen screen.
 local windows, saving = {}, nil
 
 local function failed(why)
@@ -19,7 +19,7 @@ local function load_windows(clients, m)
       windows[#windows + 1] = { title = c.title ~= "" and c.title or c.class, x = c.at[1] - m.x, y = c.at[2] - m.y, w = c.size[1], h = c.size[2], floating = c.floating and 1 or 0, order = c.focusHistoryID }
     end
   end
-  -- Las flotantes están encima; entre iguales, la usada más recientemente.
+  -- Floating windows are on top; among equals, the most recently used one comes first.
   table.sort(windows, function(a, b) if a.floating ~= b.floating then return a.floating > b.floating end return a.order < b.order end)
 end
 
@@ -35,7 +35,7 @@ watch(function() return popups.is_open("screenshot") and popups.screen() end, fu
       if popups.is_open("screenshot") then s.frame = path else exec { "rm", "-f", path } end
     end)
   else
-    -- Cada cuadro pesa unos 6 MB: se borra, salvo que el script todavía lo necesite.
+    -- Each frame weighs about 6 MB: it is deleted, unless the script still needs it.
     if s.frame and saving ~= s.frame then exec { "rm", "-f", s.frame } end
     s.frame, s.drag, s.hover, s.inside, saving = nil, nil, nil, false, nil
   end
@@ -43,7 +43,7 @@ end)
 
 local function set_mode(mode) rec.mode, s.drag, s.hover = mode, nil, nil end
 
--- Guarda lo congelado y borra el cuadro cuando el script terminó de leerlo.
+-- Saves the frozen frame and deletes it once the script has finished reading it.
 local function save(args)
   saving = s.frame
   local cmd = { "sh", "-c", 'frame=$1; shift; "$@"; rm -f "$frame"', "sh", s.frame, SCRIPTS .. "/screenshot-all.sh", "--frozen", s.frame }
@@ -51,7 +51,7 @@ local function save(args)
   popups.close()
   exec(cmd)
 end
--- Lo que mira la pantalla en vivo espera a que el compositor saque la capa de encima.
+-- Live screen mode waits for the compositor to remove the layer on top.
 local function live(f)
   popups.close()
   timer(60, f)
@@ -94,13 +94,13 @@ local function on_pointer(m, x, y, stage)
     local w = window_at(x, y)
     if w then region(m, w) end
   else
-    -- Un arrastre mínimo es un clic sin querer.
+    -- A tiny drag counts as an accidental click.
     local r = selection()
     if r and r.w >= 4 and r.h >= 4 then region(m, r) else s.drag = nil end
   end
 end
 
--- Oscurece todo menos lo elegido.
+-- Darkens everything except the selection.
 local shade = component(function(p)
   local m, mode, edge = p.monitor, rec.mode, rec.record_mode and T.critical or T.accent
   if mode == "monitor" then
@@ -168,7 +168,7 @@ overlay {
     return stack {
       image { src = s.frame, w = m.width, h = m.height, fit = "cover" },
       row { w = m.width, h = m.height, cursor = rec.mode == "region" and "crosshair" or "pointer",
-        -- El motor da la posición de 0 a 1.
+        -- The engine gives the position from 0 to 1.
         on_move = function(x, y) on_pointer(m, x * m.width, y * m.height, "move") end,
         on_drag = function(x, y, stage) on_pointer(m, x * m.width, y * m.height, stage) end,
       },
@@ -181,7 +181,7 @@ overlay {
     }
   end,
 }
--- `screenshot-<monitor> screen` captura el monitor con la capa ya abierta.
+-- `screenshot-<monitor> screen` captures the monitor with the layer already open.
 watch(function() return hypr.monitors end, function(list)
   for _, m in ipairs(list) do ipc.on("screenshot-" .. m.name, "screen", function() if s.frame and popups.is_open("screenshot", m.name) then whole(m) end end) end
 end)

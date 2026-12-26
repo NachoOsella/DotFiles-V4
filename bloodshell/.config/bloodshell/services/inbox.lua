@@ -1,10 +1,10 @@
--- Notificaciones: las que siguen sin atender y las que se ven como aviso.
+-- Notifications: the ones still unhandled and the ones shown as toasts.
 local util = require("lib.util")
 local M = state { dnd = false, toasts = {} }
 notifications.keep()
 
 function M.count() return #notifications.list end
--- Por aplicación, la más nueva primero.
+-- By app, newest first.
 function M.groups()
   local by, out = {}, {}
   for _, n in ipairs(notifications.list) do
@@ -16,7 +16,7 @@ function M.groups()
   return out
 end
 
--- Las críticas se muestran también en no molestar.
+-- Critical ones are also shown in do-not-disturb mode.
 notifications.on("added", function(n)
   local rest = util.filter(M.toasts, function(t) return t.id ~= n.id end)
   if not M.dnd or n.urgency == 2 then M.toasts = util.prepend(n, rest, 3) end
@@ -42,7 +42,7 @@ function M.ago(at)
   if s < 86400 then return math.floor(s / 3600) .. "h" end
   return time.format("%-d %b", at)
 end
--- Solo el ícono de la aplicación; la imagen que adjunta va aparte.
+-- Only the app icon; the image it attaches is handled separately.
 function M.icon(n)
   local name = n.icon
   if name:sub(1, 1) == "/" or name:sub(1, 5) == "file:" then return name end

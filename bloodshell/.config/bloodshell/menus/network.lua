@@ -1,6 +1,6 @@
--- Red: la conexión de ahora, el tráfico y las redes cercanas.
+-- Network: the current connection, the traffic, and the nearby networks.
 local T, ui, util, net, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.net"), require("services.popups")
--- La red a la que se le está pidiendo la contraseña, y lo escrito.
+-- The network asking for a password, and what was typed.
 local ask = state { path = nil, password = "", error = "" }
 network.on("error", function(message) ask.error = message end)
 

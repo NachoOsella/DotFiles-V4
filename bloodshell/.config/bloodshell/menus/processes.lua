@@ -1,4 +1,4 @@
--- Tabla de procesos: programa, pid, CPU y memoria. Sin `by`, se ordena como diga el menú de sistema.
+-- Process table: program, pid, CPU, and memory. Without `by`, it is sorted the way the system menu sets it.
 local T, ui, util, tel = require("theme"), require("lib.ui"), require("lib.util"), require("services.telemetry")
 
 local function line(name, pid, cpu, memory, color, name_color)

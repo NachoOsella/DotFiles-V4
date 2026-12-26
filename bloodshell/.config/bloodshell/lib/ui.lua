@@ -1,8 +1,8 @@
--- Controles que comparten la barra y los menús.
+-- Controls shared by the bar and the menus.
 local T, S = require("theme"), require("settings")
 local M = {}
 
--- Texto con un tamaño y un color; `o` agrega cualquier otra propiedad.
+-- Text with a size and a color; `o` adds any other property.
 function M.text(s, size, color, o)
   local n = o or {}
   n[1], n.size, n.color = s, size, color
@@ -15,7 +15,7 @@ function M.icon(s, size, color, o)
 end
 function M.caption(s, color, o) return M.text(s, T.caption, color or T.grey1, o) end
 
--- Un renglón de ayuda o de error que puede ocupar varios.
+-- A help or error line that can span several lines.
 function M.note(s, color) return M.caption(s, color, { lines = 6 }) end
 
 function M.panel(n)
@@ -25,7 +25,7 @@ end
 
 function M.separator() return row { w = 9, justify = "center", row { w = 1, h = 14, bg = T.border } } end
 
--- Botón de ícono, con o sin texto. `selected` lo tiñe de verde y `filled` le da fondo.
+-- Icon button, with or without text. `selected` tints it green and `filled` gives it a background.
 function M.icon_button(o)
   local off, h = o.enabled == false, o.height or 28
   local hover = not off and (o.selected and T.accent or T.fg1) or nil
@@ -64,18 +64,18 @@ function M.switch(on, toggle, enabled)
     row { w = 12, h = 12, radius = 2, bg = on and T.accent or T.grey1, hover_bg = not on and not off and T.grey2 or nil, x = on and 14 or 0, animate = 150 },
   }
 end
--- El interruptor de un encabezado, en su hueco de 42 por 28.
+-- The switch of a header, in its 42 by 28 slot.
 function M.header_switch(on, toggle, enabled)
   return row { w = 42, h = 28, justify = "center", M.switch(on, toggle, enabled) }
 end
 
--- Opciones excluyentes: { valor, etiqueta }.
+-- Mutually exclusive options: { value, label }.
 function M.segmented(o)
   local out = { w = o.w, gap = 2, pad = 2, radius = T.radius, bg = T.bg1 }
   for _, option in ipairs(o.options) do
     local on = option[1] == o.current
     out[#out + 1] = button {
-      -- Lo que sobra se reparte según el largo de cada etiqueta.
+      -- The leftover space is shared out by the length of each label.
       h = o.small and 20 or 28, pad_x = 8, grow = 16 + #option[2] * (o.small and 6.6 or 7.8), radius = 2, bg = on and T.active_fill or nil, hover_bg = not on and T.bg2 or nil,
       on_click = function() o.on_select(option[1]) end,
       M.text(option[2], o.small and T.caption or T.label, on and T.accent or T.grey2, { hover_color = not on and T.fg0 or nil }),
@@ -86,15 +86,15 @@ end
 
 local function by_load(ratio) return ratio >= 0.9 and T.critical or ratio >= 0.7 and T.warning or T.accent end
 
--- Medidor fino. Sin `color` se pone amarillo y rojo al llenarse.
+-- Thin gauge. Without `color` it turns yellow and red as it fills.
 function M.meter(value, o)
   o = o or {}
   value = math.max(0, math.min(1, value))
   return meter { value = value, color = o.color or by_load(value), track = T.bg3, radius = 2, clip = true, w = o.w, h = o.h or 6, grow = o.grow, animate = 400 }
 end
 
--- Deslizador de 30 px cuyo relleno es el valor: amarillo arriba de `over`, gris si está en silencio.
--- El ícono es un botón aparte cuando hay `on_icon`.
+-- 30 px slider whose fill is the value: yellow above `over`, gray when muted.
+-- The icon is a separate button when there is an `on_icon`.
 function M.fill_slider(o)
   local low, high = o.from or 0, o.to or 1
   local ratio = math.max(0, math.min(1, (o.value - low) / math.max(0.001, high - low)))
@@ -125,7 +125,7 @@ function M.fill_slider(o)
     n.on_change = function(v) o.on_change(low + v * (high - low)) end
     return slider(n)
   end
-  -- Sin quien lo atienda es solo un dibujo: que no agarre el puntero.
+  -- Without a handler it is only a drawing, so it must not grab the pointer.
   return stack {
     key = n.key, h = h, grow = n.grow, radius = n.radius, clip = true, bg = n.track, opacity = n.opacity,
     row { h_frac = 1, w_frac = ratio, justify = "end", bg = n.color, animate = S.fast, ratio > 0 and row { w = 2, h = h, bg = edge } },
@@ -133,8 +133,8 @@ function M.fill_slider(o)
   }
 end
 
--- Fila de una lista: ícono, texto con aclaración, detalle y controles. `hover_detail` reemplaza al
--- detalle bajo el puntero.
+-- List row: icon, text with a sublabel, detail and controls. `hover_detail` replaces the
+-- detail under the pointer.
 function M.list_row(o)
   local live = o.on_click ~= nil
   local detail = o.detail or ""
@@ -165,7 +165,7 @@ function M.list_row(o)
   return row(out)
 end
 
--- Fila que lleva a otro menú.
+-- Row that opens another menu.
 function M.link_row(o)
   return row {
     h = 32, pad_left = 10, pad_right = 4, radius = T.radius, bg = T.bg1, hover_bg = T.bg2, press_bg = T.bg3, cursor = "pointer", on_click = o.on_click,
@@ -195,7 +195,7 @@ function M.kpi(label, value, color)
   }
 end
 
--- Título chico a la izquierda y valor a la derecha, para los paneles de telemetría.
+-- Small title on the left and value on the right, for the telemetry panels.
 function M.panel_heading(label, value, color)
   return row { h = 18, gap = 6, M.caption(label, T.grey1, { grow = 1 }), M.text(value, T.label, color or T.fg1, { weight = 600, shrink = 0 }) }
 end
@@ -209,7 +209,7 @@ function M.empty(icon, title, detail)
   }
 end
 
--- Gráfico de área con los últimos `samples` valores. El techo sigue a los datos, nunca menos de `least`.
+-- Area graph of the last `samples` values. The ceiling follows the data, never less than `least`.
 function M.sparkline(o)
   local top = o.least or 1
   for _, v in ipairs(o.values) do top = math.max(top, v) end
@@ -224,7 +224,7 @@ function M.sparkline(o)
   return stack { h = o.h, line(o.values, o.color, o.fill), o.secondary and line(o.secondary, o.secondary_color) }
 end
 
--- Campo de texto con marco.
+-- Text field with a frame.
 function M.field(o)
   return row {
     h = o.h or 28, grow = o.grow, pad_x = o.pad or 8, gap = 10, radius = T.radius, bg = o.bg or T.bg0, border = T.accent,

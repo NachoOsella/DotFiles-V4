@@ -3,7 +3,7 @@ local T, ui, util, bt, popups = require("theme"), require("lib.ui"), require("li
 local function device(d, o)
   local level = d.battery
   o.key, o.icon, o.label = d.id, bt.icon(d), d.name ~= "" and d.name or d.address
-  -- Acá poco es malo, así que los colores del medidor van al revés.
+  -- Here low is bad, so the gauge colors are reversed.
   o.trailing = level and row { show = "idle", ui.meter(level / 100, { w = 34, h = 5, color = level <= 15 and T.critical or level <= 30 and T.warning or T.accent }) } or nil
   return ui.list_row(o)
 end

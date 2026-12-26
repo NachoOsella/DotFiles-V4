@@ -2,7 +2,7 @@ local T, ui, inbox, popups = require("theme"), require("lib.ui"), require("servi
 local view = state { offset = 0 }
 local DAYS = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" }
 
--- El primer día del mes que se muestra. `time.epoch` acepta días de más, así que sumar días es suficiente.
+-- The first day of the month shown. `time.epoch` accepts extra days, so adding days is enough.
 local function month()
   local now = time.date()
   local index = now.year * 12 + now.month - 1 + view.offset

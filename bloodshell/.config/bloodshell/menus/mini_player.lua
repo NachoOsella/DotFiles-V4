@@ -1,4 +1,4 @@
--- Franja de 44 px con lo que suena. El fondo es el avance, como en la barra.
+-- 44 px strip with what is playing. The background shows the progress, as in the bar.
 local T, ui, util, player, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.player"), require("services.popups")
 
 local fill = component(function()

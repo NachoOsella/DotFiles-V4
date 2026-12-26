@@ -1,4 +1,4 @@
--- Historial del portapapeles, con búsqueda y teclado.
+-- Clipboard history, with search and keyboard support.
 local T, ui, util, clips, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.clips"), require("services.popups")
 local view = state { query = "", at = 1 }
 

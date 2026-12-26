@@ -1,4 +1,4 @@
--- Batería y perfiles de energía. En automático: ahorro con batería y equilibrado enchufado.
+-- Battery and power profiles. In auto: power saver on battery, balanced when plugged in.
 local util = require("lib.util")
 local M = {}
 local s = state { auto = true }
@@ -6,7 +6,7 @@ local s = state { auto = true }
 local NAMES = { ["power-saver"] = "Power saver", balanced = "Balanced", performance = "Performance" }
 local PROFILES = { saver = "power-saver", balanced = "balanced", performance = "performance" }
 function M.profile_name() return NAMES[power.profile] or "Balanced" end
--- "auto", "saver", "balanced" o "performance".
+-- "auto", "saver", "balanced", or "performance".
 function M.mode()
   if s.auto then return "auto" end
   return power.profile == "power-saver" and "saver" or power.profile == "performance" and "performance" or "balanced"

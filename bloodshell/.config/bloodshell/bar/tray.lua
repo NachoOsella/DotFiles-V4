@@ -1,4 +1,4 @@
--- Bandeja. El menú de cada programa se dibuja con los colores de la barra.
+-- Tray. Each program's menu is drawn with the bar colors.
 local T, S, ui = require("theme"), require("settings"), require("lib.ui")
 local popups = require("services.popups")
 local open = state { item = nil, screen = nil, path = {} }
@@ -16,11 +16,11 @@ local function show(item, screen)
   open.item, open.screen = item.id, screen
 end
 
--- Un menú a la vez, también con los de la barra y la captura.
+-- One menu at a time, including the bar menus and the screenshot.
 watch(function() return popups.is_any() end, function(on) if on then close() end end)
 
 local function source(item)
-  -- Un nombre se busca en el tema; una ruta o los píxeles que mandó el programa van directo.
+  -- A name is looked up in the theme; a path or the pixels sent by the program are used as they are.
   return (item.icon:sub(1, 1) == "/" or item.icon:sub(1, 4) == "mem:") and item.icon or apps.icon(item.icon) or ""
 end
 
@@ -40,7 +40,7 @@ M.view = component(function(m)
   return row(out)
 end)
 
--- El submenú abierto es el que está al final de `path`.
+-- The open submenu is the one at the end of `path`.
 local function level()
   local node = tray.menus[open.item]
   for _, id in ipairs(open.path) do
