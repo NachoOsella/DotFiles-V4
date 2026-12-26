@@ -1,6 +1,8 @@
 -- Textos e íconos de la red.
 local util = require("lib.util")
 local M = {}
+-- El tráfico se mide siempre, como la CPU: el gráfico ya tiene historia al abrir el menú.
+network.keep("traffic")
 function M.connected() return network.wifi_connected or network.wired_connected end
 function M.label()
   if not M.connected() then return network.enabled and "Disconnected" or "Off" end
