@@ -75,7 +75,8 @@ function M.segmented(o)
   for _, option in ipairs(o.options) do
     local on = option[1] == o.current
     out[#out + 1] = button {
-      h = o.small and 20 or 28, pad_x = 8, grow = 1, radius = 2, bg = on and T.active_fill or nil, hover_bg = not on and T.bg2 or nil,
+      -- Lo que sobra se reparte según el largo de cada etiqueta.
+      h = o.small and 20 or 28, pad_x = 8, grow = 16 + #option[2] * (o.small and 6.6 or 7.8), radius = 2, bg = on and T.active_fill or nil, hover_bg = not on and T.bg2 or nil,
       on_click = function() o.on_select(option[1]) end,
       M.text(option[2], o.small and T.caption or T.label, on and T.accent or T.grey2, { hover_color = not on and T.fg0 or nil }),
     }

@@ -15,7 +15,8 @@ local function show(item, screen)
 end
 
 local function source(item)
-  return item.icon:sub(1, 1) == "/" and item.icon or apps.icon(item.icon) or ""
+  -- Un nombre se busca en el tema; una ruta o los píxeles que mandó el programa van directo.
+  return (item.icon:sub(1, 1) == "/" or item.icon:sub(1, 4) == "mem:") and item.icon or apps.icon(item.icon) or ""
 end
 
 M.view = component(function(m)

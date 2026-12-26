@@ -85,10 +85,9 @@ local function on_pointer(m, x, y, stage)
   if stage == "move" then
     s.inside = true
     if mode == "window" then s.hover = window_at(x, y) end
+    if s.drag then s.drag = { x = s.drag.x, y = s.drag.y, to_x = x, to_y = y } end
   elseif stage == "start" then
     if mode == "region" then s.drag = { x = x, y = y, to_x = x, to_y = y } end
-  elseif stage == "drag" then
-    if s.drag then s.drag = { x = s.drag.x, y = s.drag.y, to_x = math.max(0, math.min(m.width, x)), to_y = math.max(0, math.min(m.height, y)) } end
   elseif mode == "monitor" then
     whole(m)
   elseif mode == "window" then
@@ -167,8 +166,12 @@ overlay {
   end,
   view = function(m)
     return stack {
-      image { src = s.frame, w = m.width, h = m.height, fit = "cover", cache = false },
-      row { w = m.width, h = m.height, cursor = rec.mode == "region" and "crosshair" or "pointer", on_pointer = function(x, y, stage) on_pointer(m, x, y, stage) end },
+      image { src = s.frame, w = m.width, h = m.height, fit = "cover" },
+      row { w = m.width, h = m.height, cursor = rec.mode == "region" and "crosshair" or "pointer", 
+        -- El motor da la posición de 0 a 1.
+        on_move = function(x, y) on_pointer(m, x * m.width, y * m.height, "move") end,
+        on_drag = function(x, y, stage) on_pointer(m, x * m.width, y * m.height, stage) end,
+      },
       shade { monitor = m },
       toolbar {},
       row {
