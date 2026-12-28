@@ -19,11 +19,11 @@ fi
 
 python3 - <<'PY' "$WALLPAPER_PATH"
 from pathlib import Path
-import sys
+import re, sys
 
 wall = sys.argv[1]
 hyprpaper = Path('hypr/.config/hypr/hyprpaper.conf')
-hyprlock = Path('hypr/.config/hypr/hyprlock.conf')
+lock_lua = Path('bloodshell/.config/bloodshell/lock.lua')
 
 hp = hyprpaper.read_text()
 lines = []
@@ -35,15 +35,16 @@ for line in hp.splitlines():
         lines.append(line)
 hyprpaper.write_text("\n".join(lines) + "\n")
 
-if hyprlock.exists():
-    hl = hyprlock.read_text()
-    import re
-    hl = re.sub(r'(path\s*=\s*).*', rf'\1{wall}', hl, count=1)
-    hyprlock.write_text(hl)
+if lock_lua.exists():
+    lua = lock_lua.read_text()
+    rel = wall[2:] if wall.startswith('~/') else None
+    val = f'(env.HOME or "") .. "/{rel}"' if rel is not None else f'"{wall}"'
+    lua = re.sub(r'^local WALLPAPER = .*', f'local WALLPAPER = {val}', lua, count=1, flags=re.M)
+    lock_lua.write_text(lua)
 
 print(f"Wallpaper configured: {wall}")
 PY
 
 echo "Updated wallpaper in:"
 echo "  hypr/.config/hypr/hyprpaper.conf"
-echo "  hypr/.config/hypr/hyprlock.conf"
+echo "  bloodshell/.config/bloodshell/lock.lua"

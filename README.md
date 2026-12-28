@@ -23,7 +23,7 @@ I keep it simple. One tool per job, all tied together with Gruvbox Material Dark
 
 | Area | What I use |
 | --- | --- |
-| Window manager | Hyprland with Hyprlock, Hypridle and Hyprpaper |
+| Window manager | Hyprland with Hypridle and Hyprpaper |
 | Shell | Fish + Starship |
 | Terminal | Kitty |
 | Editor | Neovim on top of LazyVim |
@@ -139,7 +139,7 @@ Everything is a Stow package. Each folder at the root maps to `~/.config` or sim
 ```
 dotfiles/
 ├── assets/               # screenshots/ and wallpapers/
-├── hypr/                 # Hyprland, Hyprlock, Hypridle, Hyprpaper, keybinds in hypr/.config/hypr/hypr/binds.lua
+├── hypr/                 # Hyprland, Hypridle, Hyprpaper, keybinds in hypr/.config/hypr/hypr/binds.lua
 ├── quickshell/           # bar, control center with drill-down menus, notifications, OSD, clipboard, calculator, screenshots
 ├── kitty/ fish/ starship/# terminal stack
 ├── nvim/                 # LazyVim setup, plugins in lua/plugins/

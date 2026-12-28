@@ -35,6 +35,7 @@ hl.config({
 
     misc = {
         force_default_wallpaper = -1,
+        allow_session_lock_restore = true,
     },
 })
 

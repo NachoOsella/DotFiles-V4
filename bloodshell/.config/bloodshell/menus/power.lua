@@ -3,7 +3,7 @@ local T, ui, tel, popups = require("theme"), require("lib.ui"), require("service
 local ask = state { action = nil }
 
 local ACTIONS = {
-  { "lock", "󰌾", "Lock", "L", { "loginctl", "lock-session" } },
+  { "lock", "󰌾", "Lock", "L", session_lock },
   { "suspend", "󰤄", "Sleep", "S", { "systemctl", "suspend" } },
   { "logout", "󰍃", "Log out", "E", { "hyprctl", "dispatch", "hl.dsp.exit()" } },
   { "reboot", "󰜉", "Reboot", "R", { "systemctl", "reboot" }, T.warning, T.warn_fill },
@@ -12,7 +12,7 @@ local ACTIONS = {
 local function request(a)
   if a[6] and ask.action ~= a[1] then ask.action = a[1] return end
   popups.close()
-  exec(a[5])
+  if type(a[5]) == "function" then a[5]() else exec(a[5]) end
 end
 
 popups.menu {

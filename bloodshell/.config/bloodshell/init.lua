@@ -11,6 +11,7 @@ end
 require("toasts")
 require("osd")
 require("screenshot")
+require("lock")
 
 -- Shortcuts act on the focused monitor.
 local function toggle(name) popups.toggle(name, popups.focused_screen()) end

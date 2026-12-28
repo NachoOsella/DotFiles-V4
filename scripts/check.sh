@@ -62,7 +62,6 @@ SHELL_SCRIPTS=(
 	"$DOTFILES_DIR/rofi/.config/rofi/rofi-yt-dlp.sh"
 	"$DOTFILES_DIR/rofi/.config/rofi/rofi-launcher.sh"
 	"$DOTFILES_DIR/rofi/.config/rofi/rofi-emoji.sh"
-	"$DOTFILES_DIR/hypr/.config/hypr/scripts/songdetail.sh"
 	"$DOTFILES_DIR/hypr/.config/hypr/scripts/screenshot-all.sh"
 	"$DOTFILES_DIR/hypr/.config/hypr/scripts/screen-record.sh"
 )

@@ -90,7 +90,7 @@ local function bind_workspace_range(first, last, monitor_name, default_workspace
 end
 
 local function refresh_wallpaper()
-    -- Quickshell tracks outputs on its own. hyprpaper hands the configured wallpaper to
+    -- Bloodshell tracks outputs on its own. hyprpaper hands the configured wallpaper to
     -- every output it knows about, so re-issuing the request is enough here and avoids
     -- the flash of restarting the daemon on each hotplug.
     hl.exec_cmd([[
