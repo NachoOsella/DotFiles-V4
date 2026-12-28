@@ -101,7 +101,7 @@ window {
       bar_layout {
         h = S.bar_height, pad_x = S.bar_padding, gap = 16,
         left = workspaces(m),
-        center = track(m),
+        center = row { track(m) },
         right = row {
           gap = 2,
           status(m), tray_icons.view(m), ui.separator(),

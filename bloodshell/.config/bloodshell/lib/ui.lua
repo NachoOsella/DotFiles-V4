@@ -102,7 +102,7 @@ function M.fill_slider(o)
   local edge = o.muted and T.grey0 or over and T.warning or T.accent
   local live, h = o.enabled ~= false and o.on_change ~= nil, o.h or S.slider_height
   local n = {
-    key = o.key, h = h, grow = o.grow, radius = T.radius, clip = true, track = T.bg1, value = ratio, fill_animate = S.fast,
+    key = o.key, h = h, grow = o.grow, radius = T.radius, clip = true, track = T.bg1, value = ratio,
     color = o.muted and T.bg2 or over and T.warn_fill or T.active_fill, knob = ratio > 0 and 2 or nil, knob_color = edge,
     border_width = 1, hover_border = live and T.bg3 or nil, opacity = o.enabled == false and 0.4 or 1,
     row {
@@ -128,7 +128,7 @@ function M.fill_slider(o)
   -- Without a handler it is only a drawing, so it must not grab the pointer.
   return stack {
     key = n.key, h = h, grow = n.grow, radius = n.radius, clip = true, bg = n.track, opacity = n.opacity,
-    row { h_frac = 1, w_frac = ratio, justify = "end", bg = n.color, animate = S.fast, ratio > 0 and row { w = 2, h = h, bg = edge } },
+    row { h_frac = 1, w_frac = ratio, justify = "end", bg = n.color, ratio > 0 and row { w = 2, h = h, bg = edge } },
     n[1],
   }
 end
