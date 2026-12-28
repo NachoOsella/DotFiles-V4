@@ -5,7 +5,7 @@ Desktop shell for Hyprland in Gruvbox Material Dark Hard: top bar, popups, notif
 ## Dependencies
 
 - Quickshell 0.3.2, Hyprland 0.57 (Lua config), Qt 6
-- JetBrainsMono Nerd Font, Symbols Nerd Font
+- OpenMono Nerd, Symbols Nerd Font
 - iwd + systemd-networkd, PipeWire, UPower, power-profiles-daemon
 - MPRIS players (Spotifast and Spotify are recognized as Spotify)
 - `cliphist` + `wl-clipboard` for clipboard history

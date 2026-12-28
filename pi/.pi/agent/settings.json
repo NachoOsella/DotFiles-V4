@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "defaultTools": [
     "+codemode"
   ],
@@ -7,6 +7,9 @@
   "hideThinkingBlock": false,
   "quietStartup": false,
   "enableSkillCommands": true,
+  "extensions": [
+    "-extensions/subagents/index.ts"
+  ],
   "skills": [
     "!skills/subagent-orchestration/**"
   ],

@@ -1,180 +1,180 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
+# The first line is drawn like the Quickshell bar: the path reads as the workspace row (parents faint,
+# the repo root as the focused chip), status sits on the right split by short bg3 dividers, and the
+# clock closes it. State is a tinted chip with coloured text, as in quickshell/config/Theme.qml.
 format = """
-[](color_orange)\
-$os\
-$username\
-[](bg:color_yellow fg:color_orange)\
-$directory\
-[](fg:color_yellow bg:color_aqua)\
-$git_branch\
-$git_status\
-[](fg:color_aqua bg:color_blue)\
-$c\
-$cpp\
-$rust\
-$golang\
-$nodejs\
-$php\
-$java\
-$kotlin\
-$haskell\
-$python\
-[](fg:color_blue bg:color_bg3)\
-$docker_context\
-$conda\
-$pixi\
-[](fg:color_bg3 bg:color_bg1)\
-$time\
-[ ](fg:color_bg1)\
-$line_break$character"""
+$username$hostname$directory$git_branch$git_state$git_status\
+$fill\
+($c$cpp$rust$golang$nodejs$php$java$kotlin$haskell$python$docker_context$conda$pixi[ │ ](fg:bg3))\
+($cmd_duration[ │ ](fg:bg3))\
+($status$memory_usage[ │ ](fg:bg3))\
+$time
+$character"""
+palette = 'tint'
 
-palette = 'gruvbox_dark'
+# Keep in sync with quickshell/config/Theme.qml.
+[palettes.tint]
+bg3 = '#3c3836'
+bg4 = '#504945'
+fg1 = '#ddc7a1'
+fg0 = '#d4be98'
+grey2 = '#a89984'
+grey1 = '#928374'
+grey0 = '#7c6f64'
+accent = '#a9b665'
+warning = '#d8a657'
+critical = '#ea6962'
+active_fill = '#333e34'
+warn_fill = '#473c29'
+crit_fill = '#442e2d'
 
-[palettes.gruvbox_dark]
-color_fg0 = '#fbf1c7'
-color_bg1 = '#3c3836'
-color_bg3 = '#665c54'
-color_blue = '#458588'
-color_aqua = '#689d6a'
-color_green = '#98971a'
-color_orange = '#d65d0e'
-color_purple = '#b16286'
-color_red = '#cc241d'
-color_yellow = '#d79921'
+[fill]
+symbol = ' '
 
-[os]
-disabled = false
-style = "bg:color_orange fg:color_fg0"
-
-[os.symbols]
-Windows = "󰍲"
-Ubuntu = "󰕈"
-SUSE = ""
-Raspbian = "󰐿"
-Mint = "󰣭"
-Macos = "󰀵"
-Manjaro = ""
-Linux = "󰌽"
-Gentoo = "󰣨"
-Fedora = "󰣛"
-Alpine = ""
-Amazon = ""
-Android = ""
-Arch = "󰣇"
-Artix = "󰣇"
-EndeavourOS = ""
-CentOS = ""
-Debian = "󰣚"
-Redhat = "󱄛"
-RedHatEnterprise = "󱄛"
-Pop = ""
-
+# Only shown over SSH or as root.
 [username]
-show_always = true
-style_user = "bg:color_orange fg:color_fg0"
-style_root = "bg:color_orange fg:color_fg0"
-format = '[ $user ]($style)'
+style_user = 'fg:grey2'
+style_root = 'bold fg:critical bg:crit_fill'
+format = '[  $user ]($style)'
 
+[hostname]
+style = 'fg:grey2'
+format = '[ 󰒋 $hostname]($style)[ │ ](fg:bg3)'
+
+# Outside a repo the whole path is the focused chip. Inside one, the parents fade like empty
+# workspaces, the repo root is the focused chip, and the path below it stays plain text.
 [directory]
-style = "fg:color_fg0 bg:color_yellow"
-format = "[ $path ]($style)"
-truncation_length = 3
-truncation_symbol = "…/"
-
-[directory.substitutions]
-"Documents" = "󰈙 "
-"Downloads" = " "
-"Music" = "󰝚 "
-"Pictures" = " "
-"Developer" = "󰲋 "
+format = '[ 󰉋 $path ]($style)[$read_only]($read_only_style)'
+repo_root_format = '[$before_root_path]($before_repo_root_style)[  $repo_root ]($repo_root_style)[$path]($subpath_style)[$read_only]($read_only_style)'
+style = 'bold fg:accent bg:active_fill'
+before_repo_root_style = 'fg:grey0'
+repo_root_style = 'bold fg:accent bg:active_fill'
+read_only_style = 'fg:warning bg:warn_fill'
+read_only = ' 󰌾 '
+truncation_length = 4
+truncate_to_repo = false
+truncation_symbol = '…/'
+home_symbol = '󰋜'
 
 [git_branch]
-symbol = ""
-style = "bg:color_aqua"
-format = '[[ $symbol $branch ](fg:color_fg0 bg:color_aqua)]($style)'
+symbol = ' '
+style = 'fg:fg0'
+format = '[ │ ](fg:bg3)[$symbol$branch]($style)'
+truncation_length = 24
+truncation_symbol = '…'
+
+[git_state]
+style = 'bold fg:warning bg:warn_fill'
+format = ' [  $state( $progress_current/$progress_total) ]($style)'
 
 [git_status]
-style = "bg:color_aqua"
-format = '[[($all_status$ahead_behind )](fg:color_fg0 bg:color_aqua)]($style)'
-
-[nodejs]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+style = 'fg:warning bg:warn_fill'
+format = '( [ $all_status$ahead_behind]($style))'
+conflicted = '󰀦 $count '
+stashed = '󰀼 $count '
+deleted = '󰆴 $count '
+renamed = '󰑕 $count '
+modified = '󰏫 $count '
+staged = '󰐕 $count '
+untracked = '󰋗 $count '
+ahead = '󰁝 $count '
+behind = '󰁅 $count '
+diverged = '󰓡 $ahead_count/$behind_count '
 
 [c]
-symbol = " "
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)]($style)'
 
 [cpp]
-symbol = " "
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+disabled = false
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)]($style)'
 
 [rust]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)]($style)'
 
 [golang]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)]($style)'
+
+[nodejs]
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)]($style)'
 
 [php]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)]($style)'
 
 [java]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)]($style)'
 
 [kotlin]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)]($style)'
 
 [haskell]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)]($style)'
 
 [python]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol($version)( \($virtualenv\))]($style)'
 
 [docker_context]
-symbol = ""
-style = "bg:color_bg3"
-format = '[[ $symbol( $context) ](fg:#83a598 bg:color_bg3)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol$context]($style)'
 
 [conda]
-style = "bg:color_bg3"
-format = '[[ $symbol( $environment) ](fg:#83a598 bg:color_bg3)]($style)'
+symbol = ' '
+style = 'fg:grey2'
+format = '[ $symbol$environment]($style)'
 
 [pixi]
-style = "bg:color_bg3"
-format = '[[ $symbol( $version)( $environment) ](fg:color_fg0 bg:color_bg3)]($style)'
+symbol = '󰏗 '
+style = 'fg:grey2'
+format = '[ $symbol($version)( \($environment\))]($style)'
+
+[cmd_duration]
+min_time = 2000
+style = 'fg:grey2'
+format = '[󰔟 $duration]($style)'
+
+[status]
+disabled = false
+style = 'bold fg:critical bg:crit_fill'
+format = '[ 󰅙 $status ]($style) '
+
+# Same rule as MemoryIndicator.qml: only above 80%.
+[memory_usage]
+disabled = false
+threshold = 80
+style = 'fg:warning bg:warn_fill'
+format = '[ 󰍛 $ram_pct ]($style) '
 
 [time]
 disabled = false
-time_format = "%R"
-style = "bg:color_bg1"
-format = '[[  $time ](fg:color_fg0 bg:color_bg1)]($style)'
-
-[line_break]
-disabled = false
+time_format = '%R'
+style = 'bold fg:fg1'
+format = '[󰅐 $time ]($style)'
 
 [character]
-disabled = false
-success_symbol = '[](bold fg:color_green)'
-error_symbol = '[](bold fg:color_red)'
-vimcmd_symbol = '[](bold fg:color_green)'
-vimcmd_replace_one_symbol = '[](bold fg:color_purple)'
-vimcmd_replace_symbol = '[](bold fg:color_purple)'
-vimcmd_visual_symbol = '[](bold fg:color_yellow)'
+success_symbol = '[❯](bold fg:accent)'
+error_symbol = '[❯](bold fg:critical)'
+vimcmd_symbol = '[❮](bold fg:accent)'
+vimcmd_replace_one_symbol = '[❮](bold fg:warning)'
+vimcmd_replace_symbol = '[❮](bold fg:warning)'
+vimcmd_visual_symbol = '[❮](bold fg:warning)'

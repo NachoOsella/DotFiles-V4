@@ -6,7 +6,7 @@ import Quickshell
 // Gruvbox Material Dark Hard, "Tint" system. Green is the only accent; yellow and red mean warning and
 // critical. State is shown as a tinted fill with coloured text, never as a border or underline.
 Singleton {
-    readonly property string fontFamily: "JetBrainsMono Nerd Font"
+    readonly property string fontFamily: "OpenMono Nerd"
     readonly property string iconFontFamily: "Symbols Nerd Font"
 
     // Surfaces, darkest to lightest.

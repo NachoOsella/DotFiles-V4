@@ -16,9 +16,9 @@ Singleton {
     readonly property var player: selectPlayer()
     readonly property bool available: player !== null && (player.trackTitle.length > 0 || player.trackArtist.length > 0)
     readonly property bool playing: available && player.isPlaying
-    readonly property string title: available ? player.trackTitle : ""
-    readonly property string artist: available ? player.trackArtist : ""
-    readonly property string album: available ? player.trackAlbum : ""
+    readonly property string title: available ? singleLine(player.trackTitle) : ""
+    readonly property string artist: available ? singleLine(player.trackArtist) : ""
+    readonly property string album: available ? singleLine(player.trackAlbum) : ""
     readonly property string identity: player ? (player.identity || player.desktopEntry || "") : ""
     readonly property bool spotifyPlayer: player !== null && isSpotifyPlayer(player)
     readonly property string artUrl: available ? player.trackArtUrl : ""
@@ -27,6 +27,11 @@ Singleton {
     property real position: 0
     readonly property real length: available && player.lengthSupported ? player.length : 0
     readonly property real progress: length > 0 ? Math.max(0, Math.min(1, position / length)) : -1
+
+    // Browsers report whole posts as the title; line breaks would spill out of the single-line labels.
+    function singleLine(text: string): string {
+        return text.replace(/\s+/g, " ").trim();
+    }
 
     function syncPosition(): void {
         position = player && player.positionSupported ? player.position : 0;

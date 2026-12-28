@@ -2,6 +2,7 @@ acer-wmi-battery-dkms
 brave-origin-bin
 gruvbox-dark-icons-gtk
 spotifast-bin
+ttf-openmono-nerd
 vesktop
 yay
 yay-debug
