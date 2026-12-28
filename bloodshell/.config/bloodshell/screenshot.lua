@@ -3,7 +3,7 @@
 local T, S, ui, popups, rec = require("theme"), require("settings"), require("lib.ui"), require("services.popups"), require("services.recording")
 local SCRIPTS = (env.HOME or "") .. "/.config/hypr/scripts"
 
-local s = state { frame = nil, drag = nil, hover = nil, inside = false }
+local s = state { frame = nil, drag = nil, dragging = false, hover = nil, inside = false }
 -- The windows on the visible desktop, in the coordinates of the frozen screen.
 local windows, saving = {}, nil
 
@@ -37,11 +37,11 @@ watch(function() return popups.is_open("screenshot") and popups.screen() end, fu
   else
     -- Each frame weighs about 6 MB: it is deleted, unless the script still needs it.
     if s.frame and saving ~= s.frame then exec { "rm", "-f", s.frame } end
-    s.frame, s.drag, s.hover, s.inside, saving = nil, nil, nil, false, nil
+    s.frame, s.drag, s.dragging, s.hover, s.inside, saving = nil, nil, false, nil, false, nil
   end
 end)
 
-local function set_mode(mode) rec.mode, s.drag, s.hover = mode, nil, nil end
+local function set_mode(mode) rec.mode, s.drag, s.dragging, s.hover = mode, nil, false, nil end
 
 -- Saves the frozen frame and deletes it once the script has finished reading it.
 local function save(args)
@@ -87,7 +87,7 @@ local function on_pointer(m, x, y, stage)
     if mode == "window" then s.hover = window_at(x, y) end
     if s.drag then s.drag = { x = s.drag.x, y = s.drag.y, to_x = x, to_y = y } end
   elseif stage == "start" then
-    if mode == "region" then s.drag = { x = x, y = y, to_x = x, to_y = y } end
+    if mode == "region" then s.drag, s.dragging = { x = x, y = y, to_x = x, to_y = y }, true end
   elseif mode == "monitor" then
     whole(m)
   elseif mode == "window" then
@@ -96,7 +96,7 @@ local function on_pointer(m, x, y, stage)
   else
     -- A tiny drag counts as an accidental click.
     local r = selection()
-    if r and r.w >= 4 and r.h >= 4 then region(m, r) else s.drag = nil end
+    if r and r.w >= 4 and r.h >= 4 then region(m, r) else s.drag, s.dragging = nil, false end
   end
 end
 
@@ -173,8 +173,9 @@ overlay {
         on_drag = function(x, y, stage) on_pointer(m, x * m.width, y * m.height, stage) end,
       },
       shade { monitor = m },
-      toolbar {},
-      row {
+      -- The controls step aside while an area is being dragged, so the whole screen can be seen.
+      not s.dragging and toolbar {},
+      not s.dragging and row {
         align_self = "center", valign = "end", y = -24, h = 30, pad_x = 12, bg = T.surface, border = T.border, radius = T.radius,
         ui.caption("R region   W window   S screen   A all   Tab photo/record   Enter screen   Esc cancel"),
       },
