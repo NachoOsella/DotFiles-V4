@@ -4,7 +4,8 @@ local S, inbox, popups, card = require("settings"), require("services.inbox"), r
 toast_stack {
   name = "toasts", namespace = "bloodshell:notifications", each = "monitor", anchor = { "top", "right" },
   margin = { top = S.bar_height + 5, right = 5 }, width = 420, gap = 6, ms = S.normal,
-  visible = function(m) return popups.focused_screen() == m.name end,
+  -- While one is being answered, the reply layer takes their place.
+  visible = function(m) return popups.focused_screen() == m.name and not (inbox.reply.item and inbox.reply.toast) end,
   items = function() return inbox.toasts end,
   render = function(n)
     -- Critical ones wait until they are handled, unless the app has asked for a time.

@@ -18,18 +18,32 @@ return function(p)
     if a.id == "default" then default = a elseif a.label ~= "" then actions[#actions + 1] = a end
   end
   local function hide() inbox.hide_toast(n.id) end
+  local writing = n.can_reply and inbox.writing(n.id, p.toast == true)
   local function open()
     if default then notifications.invoke(n.id, "default") end
     if p.toast then hide() elseif default then popups.close() end
   end
 
   local buttons = { wrap = true, gap = 6, pad_top = 6 }
-  for i, a in ipairs(actions) do
-    buttons[i] = button {
+  local function add(label, on_click)
+    local main = #buttons == 0
+    buttons[#buttons + 1] = button {
       h = 26, pad_x = 10, radius = T.radius, animate = S.fast,
-      bg = i == 1 and T.active_fill or T.bg2, hover_bg = i == 1 and T.active_hover or T.bg3, press_bg = i ~= 1 and T.bg4 or nil,
-      on_click = function() notifications.invoke(n.id, a.id) end,
-      ui.text(a.label, T.label, i == 1 and T.accent or T.fg0),
+      bg = main and T.active_fill or T.bg2, hover_bg = main and T.active_hover or T.bg3, press_bg = not main and T.bg4 or nil,
+      on_click = on_click,
+      ui.text(label, T.label, main and T.accent or T.fg0),
+    }
+  end
+  if n.can_reply then add("Reply", function() inbox.write(n, p.toast == true) end) end
+  for _, a in ipairs(actions) do add(a.label, function() notifications.invoke(n.id, a.id) end) end
+
+  local field
+  if writing then
+    field = col {
+      pad_top = 8, gap = 4, on_click = function() end,
+      ui.field { h = 32, placeholder = n.placeholder ~= "" and n.placeholder or "Write a reply", text = inbox.reply.text,
+        on_change = function(t) inbox.reply.text = t end, on_submit = inbox.send },
+      ui.caption("Enter send  ·  Esc cancel", T.grey0),
     }
   end
 
@@ -54,7 +68,7 @@ return function(p)
   local who = (p.toast and n.app ~= "" and n.app .. "  ·  " or "") .. inbox.ago(n.time)
   return stack {
     bg = base, hover_bg = not critical and (p.toast and T.bg1 or T.bg2) or nil, border = p.toast and T.frame or nil, radius = T.radius, clip = true, animate = S.fast,
-    cursor = default and "pointer" or nil, on_click = open, on_middle_click = function() notifications.dismiss(n.id) end,
+    cursor = default and not writing and "pointer" or nil, on_click = not writing and open or nil, on_middle_click = function() notifications.dismiss(n.id) end,
     row {
       pad = { 10, 10, p.timeout and p.timeout > 0 and 12 or 10, 10 }, gap = 10, align = "start",
       face,
@@ -68,7 +82,7 @@ return function(p)
           stack { w = 20, h = 20, row { show = "hover", ui.icon_button { icon = "󰅖", height = 20, size = T.label, on_click = function() notifications.dismiss(n.id) end } } },
         },
         n.body ~= "" and ui.text(n.body, T.caption + 1, T.grey2, { markup = true, lines = 4, leading = 1.1 }),
-        preview, #actions > 0 and row(buttons),
+        preview, not writing and #buttons > 0 and row(buttons), field,
       },
     },
     p.timeout and p.timeout > 0 and row { valign = "end", h = 2, bg = critical and T.critical or T.accent, countdown = p.timeout, on_expire = hide },

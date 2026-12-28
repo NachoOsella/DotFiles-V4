@@ -1,6 +1,6 @@
 -- One menu at a time. Menus opened from another one (control center → network) are stacked, so Back
 -- and Escape return to where you were.
-local T, S, ui = require("theme"), require("settings"), require("lib.ui")
+local T, S, ui, inbox = require("theme"), require("settings"), require("lib.ui"), require("services.inbox")
 local M = {}
 
 local s = state { active = nil, screen = nil, stack = {} }
@@ -74,7 +74,8 @@ end
 local function check_pointer()
   if leaving then leaving:stop(); leaving = nil end
   if s.active and entered and not inside and chip ~= anchored then
-    leaving = timer(700, function() leaving = nil; M.close() end)
+    -- Not in the middle of an answer.
+    leaving = timer(700, function() leaving = nil; if not (inbox.reply.item and not inbox.reply.toast) then M.close() end end)
   end
 end
 function M.hover_chip(name, on)

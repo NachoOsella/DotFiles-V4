@@ -18,6 +18,12 @@ end)
 
 popups.menu {
   name = "notifications", anchor = "notifications", title = "Notifications",
+  -- For the reply field; it also closes with Escape.
+  keyboard = true,
+  on_key = function(key)
+    if key == "Escape" and inbox.reply.item then inbox.stop_writing() return true end
+  end,
+  on_close = function() if not inbox.reply.toast then inbox.stop_writing() end end,
   detail = function() return inbox.count() > 0 and inbox.count() .. " unread" or "" end,
   actions = function()
     return {

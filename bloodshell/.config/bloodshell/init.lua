@@ -9,6 +9,7 @@ for _, name in ipairs { "control", "media", "sound", "network", "bluetooth", "en
   require("menus." .. name)
 end
 require("toasts")
+require("reply")
 require("osd")
 require("screenshot")
 require("lock")
