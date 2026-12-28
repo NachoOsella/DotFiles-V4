@@ -27,7 +27,7 @@ I keep it simple. One tool per job, all tied together with Gruvbox Material Dark
 | Shell | Fish + Starship |
 | Terminal | Kitty |
 | Editor | Neovim on top of LazyVim |
-| Launcher | Rofi |
+| Launcher | Bloodshell (Rofi only for the yt-dlp prompt) |
 | Bar and desktop widgets | Quickshell |
 | File management | Yazi in the terminal, pcmanfm-qt for the rest |
 | System | PipeWire, iwd with systemd-networkd, power-profiles-daemon, SDDM with the sddm-gruvbox theme, btop, Fastfetch, zathura, KeePassXC |
@@ -40,7 +40,7 @@ Quickshell, Rofi, Hyprland and Kitty share one small design system called Tint.
 
 - State is a tinted fill with colored text: green tint for on and selected, yellow for warnings, red for critical. No accent borders or underlines.
 - 3 px corners everywhere. Depth comes from surface tones and 1 px frames, not shadows.
-- Compact sizes: a 30 px bar with 22 px chips, 420 px popups 4 px below it, Hyprland gaps 3/5 with a 2 px border, Kitty padding 6, a 540 px Rofi that shows each app's own icon.
+- Compact sizes: a 30 px bar with 22 px chips, 420 px popups 4 px below it, Hyprland gaps 3/5 with a 2 px border, Kitty padding 6, a 540 px launcher that shows each app's own icon.
 - One control center (Super + C) summarizes Wi-Fi, Bluetooth, sound, display, media, CPU and memory telemetry, and battery. Every chevron drills into that area's own menu in place: Network, Sound, Bluetooth, Energy, System, Media, Notifications, Session. Back or Escape returns. The same menus also open from their own bar chip.
 
 ## Preview
@@ -143,7 +143,7 @@ dotfiles/
 ├── quickshell/           # bar, control center with drill-down menus, notifications, OSD, clipboard, calculator, screenshots
 ├── kitty/ fish/ starship/# terminal stack
 ├── nvim/                 # LazyVim setup, plugins in lua/plugins/
-├── rofi/                 # app launcher, emoji picker and yt-dlp prompt
+├── rofi/                 # yt-dlp prompt
 ├── yazi/ btop/ fastfetch/ lsd/ zathura/ gtk/ qt/ ...
 ├── packages/
 │   ├── pacman.txt        # 130 official packages
@@ -177,7 +177,7 @@ Prefer the smaller scripts when you only want part of it:
 
 ## A few notes
 
-I use this setup every day, so I optimize for speed over novelty. Super + Return opens Kitty. Super + D opens Rofi. Super + C opens the control center, Super + Shift + N the notifications, Super + Shift + V the clipboard and Super + M the session menu. Super + h j k l moves focus, add Shift to move windows, add Ctrl to resize. Workspaces are Super + 1..0. The rest is in `hypr/.config/hypr/hypr/binds.lua`.
+I use this setup every day, so I optimize for speed over novelty. Super + Return opens Kitty. Super + D opens the launcher. Super + C opens the control center, Super + Shift + N the notifications, Super + Shift + V the clipboard and Super + M the session menu. Super + h j k l moves focus, add Shift to move windows, add Ctrl to resize. Workspaces are Super + 1..0. The rest is in `hypr/.config/hypr/hypr/binds.lua`.
 
 If something looks off after stowing, run `stow -R` on that package or `scripts/check.sh` to see what the bootstrap expects.
 

@@ -1,5 +1,6 @@
 -- Screenshot and recording. The screen is frozen first, so the shot shows what was there when it
--- opened. Pick an area by dragging, or click a window or a monitor.
+-- opened. Pick an area by dragging, or click a window or a monitor. It can also copy the text of an
+-- area, or the color of a pixel.
 local T, S, ui, popups, rec = require("theme"), require("settings"), require("lib.ui"), require("services.popups"), require("services.recording")
 local SCRIPTS = (env.HOME or "") .. "/.config/hypr/scripts"
 
@@ -38,15 +39,27 @@ watch(function() return popups.is_open("screenshot") and popups.screen() end, fu
     -- Each frame weighs about 6 MB: it is deleted, unless the script still needs it.
     if s.frame and saving ~= s.frame then exec { "rm", "-f", s.frame } end
     s.frame, s.drag, s.dragging, s.hover, s.inside, saving = nil, nil, false, nil, false, nil
+    -- Copying text is a one-off: the next time it opens to take a picture.
+    if rec.mode == "text" then rec.mode = "region" end
   end
 end)
 
-local function set_mode(mode) rec.mode, s.drag, s.dragging, s.hover = mode, nil, false, nil end
+local function set_mode(mode)
+  rec.mode, s.drag, s.dragging, s.hover = mode, nil, false, nil
+  if mode == "text" then rec.record_mode = false end
+end
+local function toggle_record()
+  if rec.recording then return end
+  if rec.mode == "text" then set_mode("region") end
+  rec.record_mode = not rec.record_mode
+end
+-- The modes where an area is dragged.
+local function drags(mode) return mode == "region" or mode == "text" end
 
 -- Saves the frozen frame and deletes it once the script has finished reading it.
-local function save(args)
+local function save(args, action)
   saving = s.frame
-  local cmd = { "sh", "-c", 'frame=$1; shift; "$@"; rm -f "$frame"', "sh", s.frame, SCRIPTS .. "/screenshot-all.sh", "--frozen", s.frame }
+  local cmd = { "sh", "-c", 'frame=$1; shift; "$@"; rm -f "$frame"', "sh", s.frame, SCRIPTS .. "/screenshot-all.sh", action or "--frozen", s.frame }
   for _, a in ipairs(args) do cmd[#cmd + 1] = tostring(a) end
   popups.close()
   exec(cmd)
@@ -60,6 +73,7 @@ end
 local function round(v) return math.floor(v + 0.5) end
 local function region(m, r)
   local x, y, w, h = round(r.x), round(r.y), round(r.w), round(r.h)
+  if rec.mode == "text" then return save({ m.width, m.height, x, y, w, h }, "--text") end
   if rec.record_mode then return live(function() rec.start { "region", m.name, x, y, w, h } end) end
   save { m.width, m.height, x, y, w, h }
 end
@@ -71,6 +85,9 @@ local function all()
   if rec.record_mode then return live(function() rec.start { "all" } end) end
   live(function() exec { SCRIPTS .. "/screenshot-all.sh" } end)
 end
+
+-- hyprpicker has its own magnifier, so it works on the live screen.
+local function pick_color() live(function() exec { SCRIPTS .. "/screenshot-all.sh", "color" } end) end
 
 local function window_at(x, y)
   for _, w in ipairs(windows) do if x >= w.x and x < w.x + w.w and y >= w.y and y < w.y + w.h then return w end end
@@ -87,7 +104,7 @@ local function on_pointer(m, x, y, stage)
     if mode == "window" then s.hover = window_at(x, y) end
     if s.drag then s.drag = { x = s.drag.x, y = s.drag.y, to_x = x, to_y = y } end
   elseif stage == "start" then
-    if mode == "region" then s.drag, s.dragging = { x = x, y = y, to_x = x, to_y = y }, true end
+    if drags(mode) then s.drag, s.dragging = { x = x, y = y, to_x = x, to_y = y }, true end
   elseif mode == "monitor" then
     whole(m)
   elseif mode == "window" then
@@ -107,7 +124,7 @@ local shade = component(function(p)
     if not s.inside then return row { w = m.width, h = m.height, bg = "#00000040" } end
     return row { w = m.width, h = m.height, border = edge, border_width = 3 }
   end
-  local r = mode == "window" and s.hover or mode == "region" and selection() or nil
+  local r = mode == "window" and s.hover or drags(mode) and selection() or nil
   local dark = "#00000080"
   if not r then return row { w = m.width, h = m.height, bg = dark } end
   local label = (mode == "window" and r.title .. "  " or "") .. round(r.w) .. " × " .. round(r.h)
@@ -123,7 +140,7 @@ local shade = component(function(p)
     },
     row { valign = "start", align_self = "start", x = r.x, y = r.y, w = r.w, h = r.h, border = edge, border_width = 2 },
     r.w > 0 and row {
-      h = 26, pad_x = 8, radius = T.radius, bg = T.surface, border = T.border, valign = "start", align_self = "start", x = r.x, y = below and r.y + r.h + 6 or math.max(8, r.y - 32),
+      h = 26, pad_x = 8, radius = T.radius, bg = T.surface, border = T.frame, valign = "start", align_self = "start", x = r.x, y = below and r.y + r.h + 6 or math.max(8, r.y - 32),
       ui.caption(label, T.fg0, { max_w = 480 }),
     },
   }
@@ -137,12 +154,13 @@ local toolbar = component(function()
   end
   local function choose(name, icon, label) return b { icon = icon, label = label, selected = mode == name, on_click = function() set_mode(name) end } end
   return stack {
-    align_self = "center", valign = "start", y = S.bar_height + 16, bg = T.surface, border = T.border, radius = T.radius, clip = true, on_drag = function() end,
+    align_self = "center", valign = "start", y = S.bar_height + 16, bg = T.surface, border = T.frame, radius = T.radius, clip = true, on_drag = function() end,
     row {
       pad = 7, gap = 4,
       choose("region", "󰆞", "Region"), choose("window", "󰖲", "Window"), choose("monitor", "󰍹", "Screen"), b { icon = "󰍺", label = "All", on_click = all },
+      choose("text", "󰊄", "Text"), b { icon = "󰈊", label = "Color", on_click = pick_color },
       row { w = 1, h = 36, bg = T.border },
-      b { icon = record and "󰑋" or "󰄀", label = record and "Record" or "Photo", color = record and T.critical or T.fg0, enabled = not rec.recording, on_click = function() rec.record_mode = not record end },
+      b { icon = record and "󰑋" or "󰄀", label = record and "Record" or "Photo", color = record and T.critical or T.fg0, enabled = not rec.recording, on_click = toggle_record },
       record and b { icon = rec.system_audio and "󰕾" or "󰖁", selected = rec.system_audio, on_click = function() rec.system_audio = not rec.system_audio end },
       record and b { icon = rec.microphone and "󰍬" or "󰍭", selected = rec.microphone, on_click = function() rec.microphone = not rec.microphone end },
     },
@@ -150,7 +168,7 @@ local toolbar = component(function()
   }
 end)
 
-local KEYS = { r = "region", w = "window", s = "monitor" }
+local KEYS = { r = "region", w = "window", s = "monitor", t = "text" }
 overlay {
   name = "screenshot", namespace = "bloodshell:screenshot", each = "monitor", anchor = { "top", "bottom", "left", "right" }, reserve = -1, keyboard = "exclusive",
   visible = function(m) return popups.is_open("screenshot", m.name) and s.frame ~= nil end,
@@ -159,7 +177,8 @@ overlay {
     if key == "Escape" then popups.close()
     elseif KEYS[k] then set_mode(KEYS[k])
     elseif k == "a" then all()
-    elseif key == "Tab" then if not rec.recording then rec.record_mode = not rec.record_mode end
+    elseif k == "c" then pick_color()
+    elseif key == "Tab" then toggle_record()
     elseif key == "Return" or key == "KP_Enter" then
       for _, m in ipairs(hypr.monitors) do if popups.is_open("screenshot", m.name) then whole { name = m.name } end end
     end
@@ -167,7 +186,7 @@ overlay {
   view = function(m)
     return stack {
       image { src = s.frame, w = m.width, h = m.height, fit = "cover" },
-      row { w = m.width, h = m.height, cursor = rec.mode == "region" and "crosshair" or "pointer",
+      row { w = m.width, h = m.height, cursor = drags(rec.mode) and "crosshair" or "pointer",
         -- The engine gives the position from 0 to 1.
         on_move = function(x, y) on_pointer(m, x * m.width, y * m.height, "move") end,
         on_drag = function(x, y, stage) on_pointer(m, x * m.width, y * m.height, stage) end,
@@ -176,8 +195,8 @@ overlay {
       -- The controls step aside while an area is being dragged, so the whole screen can be seen.
       not s.dragging and toolbar {},
       not s.dragging and row {
-        align_self = "center", valign = "end", y = -24, h = 30, pad_x = 12, bg = T.surface, border = T.border, radius = T.radius,
-        ui.caption("R region   W window   S screen   A all   Tab photo/record   Enter screen   Esc cancel"),
+        align_self = "center", valign = "end", y = -24, h = 30, pad_x = 12, bg = T.surface, border = T.frame, radius = T.radius,
+        ui.caption("R region   W window   S screen   A all   T text   C color   Tab photo/record   Enter screen   Esc cancel"),
       },
     }
   end,

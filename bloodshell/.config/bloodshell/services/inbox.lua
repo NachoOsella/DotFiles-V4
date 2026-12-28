@@ -1,6 +1,8 @@
 -- Notifications: the ones still unhandled and the ones shown as toasts.
 local util = require("lib.util")
-local M = state { dnd = false, toasts = {} }
+local saved = persist("inbox", { dnd = false })
+local M = state { dnd = saved.dnd, toasts = {} }
+watch(function() return M.dnd end, function(on) saved.dnd = on end)
 notifications.keep()
 
 function M.count() return #notifications.list end

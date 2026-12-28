@@ -4,7 +4,7 @@ local T, S = require("theme"), require("settings")
 local function focus(what) hypr.dispatch("hl.dsp.focus({workspace = " .. what .. "})") end
 
 local number = component(function(p)
-  local color = p.urgent and T.critical or p.focused and T.accent or p.active and T.fg0 or p.occupied and T.grey1 or T.bg4
+  local color = p.urgent and T.critical or p.focused and T.accent or p.active and T.fg0 or p.occupied and T.grey2 or T.grey0
   return row {
     w = 24, h = S.chip_height, radius = T.radius, justify = "center", cursor = "pointer", animate = S.normal,
     hit_top = 4, hit_bottom = 4, hit_left = p.key == 1 and S.bar_padding or 0,

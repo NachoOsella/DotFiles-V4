@@ -2,7 +2,7 @@
 local T, S, ui, util, popups = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("services.popups")
 local sound, energy, inbox, net, bt = require("services.sound"), require("services.energy"), require("services.inbox"), require("services.net"), require("services.bt")
 local session, light, tel, player = require("services.session"), require("services.light"), require("services.telemetry"), require("services.player")
-local processes, mini = require("menus.processes"), require("menus.mini_player")
+local mini = require("menus.mini_player")
 
 -- Split tile: on the left it turns the feature on and off, and the arrow opens its menu.
 local function tile(o)
@@ -138,7 +138,6 @@ popups.menu {
       grid { cols = 2, gap = S.gap, wifi(), devices(), quiet(), performance(), microphone(), awake() },
       volume(), display(), playing(), heading(),
       row { gap = S.gap, align = "stretch", cpu(), memory() },
-      processes { count = 4, by = "cpu" },
       charge(),
     }
   end,

@@ -19,7 +19,7 @@ exec(mod .. " + S", "bloodshell ipc call shell toggleScreenshotMenu")
 exec(mod .. " + SHIFT + R", "bloodshell ipc call shell toggleRecording")
 exec("Print", "bloodshell ipc call shell toggleScreenshotMenu")
 exec(mod .. " + SHIFT + V", "bloodshell ipc call shell toggleClipboard")
-exec(mod .. " + period", "~/.config/rofi/rofi-emoji.sh")
+exec(mod .. " + period", "bloodshell ipc call shell toggleEmoji")
 exec(mod .. " + SHIFT + W", "bloodshell ipc call shell togglePopup network")
 exec(mod .. " + SHIFT + Y", "~/.config/rofi/rofi-yt-dlp.sh")
 

@@ -136,7 +136,7 @@ end)
 local panel = component(function()
   local failed = lock.error ~= "" and not lock.checking
   return col {
-    w = S.popup_width, bg = T.surface, border = T.border, radius = T.radius, gap = 8,
+    w = S.popup_width, bg = T.surface, border = T.frame, radius = T.radius, gap = 8,
     pad = { 0, S.popup_padding, S.popup_padding, S.popup_padding },
     row {
       h = S.header_height, gap = 8,

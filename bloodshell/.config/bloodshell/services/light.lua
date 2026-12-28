@@ -9,4 +9,9 @@ function M.set(p)
   brightness.set(p)
   osd.show(M.icon(p), p, 100)
 end
+
+-- The keys change it from outside, with brightnessctl: the indicator follows, but not at startup.
+watch(function() return brightness.available and brightness.percent end, function(now, was)
+  if type(now) == "number" and type(was) == "number" then M.show() end
+end)
 return M

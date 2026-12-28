@@ -90,6 +90,7 @@ quickshell
 refind
 rofi
 rofi-emoji
+satty
 sddm
 slurp
 smartmontools
@@ -99,6 +100,9 @@ starship
 steam
 stow
 sudo
+tesseract
+tesseract-data-eng
+tesseract-data-spa
 tokei
 ttf-dejavu
 ttf-fantasque-nerd

@@ -15,6 +15,9 @@ return {
   active_fill = "#333e34", active_hover = "#3c493d", warn_fill = "#473c29", crit_fill = "#442e2d", net_fill = "#2e3b3b",
 
   surface = "#1d2021", hover = "#32302f", pressed = "#3c3836", border = "#3c3836",
+  -- Around whatever floats (menus, toasts, indicators): much lighter than `border`, which only splits
+  -- what is inside, so a menu never melts into a window of the same gray.
+  frame = "#7c6f64",
   radius = 3,
 
   -- Font sizes in logical pixels.

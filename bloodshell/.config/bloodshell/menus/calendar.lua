@@ -1,4 +1,4 @@
-local T, ui, inbox, popups = require("theme"), require("lib.ui"), require("services.inbox"), require("services.popups")
+local T, ui, inbox, popups, weather = require("theme"), require("lib.ui"), require("services.inbox"), require("services.popups"), require("services.weather")
 local view = state { offset = 0 }
 local DAYS = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" }
 
@@ -35,6 +35,20 @@ local grid_view = component(function()
   end
   return col(out)
 end)
+local sky = component(function()
+  local now = weather.now
+  if now.temp == "" then return {} end
+  return row {
+    h = 44, pad_x = 10, gap = 10, radius = T.radius, bg = T.bg1,
+    ui.icon(weather.icon(), T.icon_large, T.fg0),
+    col {
+      grow = 1, shrink = 1,
+      ui.text(now.temp .. "°  " .. now.text, T.label, T.fg1, { weight = 600 }),
+      ui.caption("Feels " .. now.feels .. "°  ·  " .. now.city),
+    },
+    ui.caption(now.low .. "° / " .. now.high .. "°", T.grey2, { shrink = 0 }),
+  }
+end)
 local unread = component(function()
   local n = inbox.count()
   return ui.link_row {
@@ -60,8 +74,8 @@ popups.menu {
   body = function()
     return {
       row { h = 32, gap = 10, align = "baseline", ui.text(time.format("%H:%M"), T.display, T.fg1, { weight = 700 }), ui.text(time.format("%A, %-d %B"), T.body, T.grey2) },
-      grid_view(), unread(),
+      grid_view(), sky(), unread(),
     }
   end,
-  on_open = function() view.offset = 0 end,
+  on_open = function() view.offset = 0; weather.update() end,
 }

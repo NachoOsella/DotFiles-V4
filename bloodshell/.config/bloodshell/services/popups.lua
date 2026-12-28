@@ -82,6 +82,14 @@ function M.hover_chip(name, on)
   check_pointer()
 end
 
+-- Clear room around a menu, so it never touches the edge of the screen. The space above it is the
+-- popup's `offset`. The room below also keeps the bottom line: at a fractional scale the last row of
+-- pixels of a surface can be cut off.
+function M.framed(node) return col { pad = { 0, S.popup_margin, S.popup_margin, S.popup_margin }, node } end
+
+-- The room below alone, for a surface that is not a menu.
+function M.below(node) return col { pad = { 0, 0, 2, 0 }, node } end
+
 -- menu { name, anchor = "clock", width, keyboard, title, detail, actions, body = f(monitor), on_open,
 --        on_close, on_key }
 -- Menus opened from the control center stay under their module.
@@ -98,7 +106,7 @@ function M.menu(o)
     end)
   end
   popup {
-    name = o.name, parent = "bar", each = "monitor", anchor_to = anchor, offset = S.popup_margin, width = o.width or S.popup_width,
+    name = o.name, parent = "bar", each = "monitor", anchor_to = anchor, offset = S.popup_margin, width = (o.width or S.popup_width) + 2 * S.popup_margin,
     keyboard = o.keyboard or false,
     visible = function(m) return M.is_open(o.name, m.name) end,
     on_close = function() if s.active == o.name then M.close() end end,
@@ -117,8 +125,8 @@ function M.menu(o)
         o.detail and ui.caption(type(o.detail) == "function" and o.detail() or o.detail),
       }
       header[#header + 1] = row { gap = 2, x = 4, o.actions and o.actions() }
-      return col {
-        bg = T.surface, border = T.border, radius = T.radius, pad = { 0, S.popup_padding, S.popup_padding, S.popup_padding }, gap = 8,
+      return M.framed(col {
+        bg = T.surface, border = T.frame, radius = T.radius, pad = { 0, S.popup_padding, S.popup_padding, S.popup_padding }, gap = 8,
         animate = S.fast, enter = { opacity = 0, y = -6 }, exit = { opacity = 0, y = -6 },
         on_hover = function(on)
           inside = on
@@ -126,7 +134,7 @@ function M.menu(o)
           check_pointer()
         end,
         row(header), o.body(m),
-      }
+      })
     end,
   }
 end

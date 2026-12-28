@@ -76,12 +76,12 @@ local function entry(e)
 end
 
 popup {
-  name = "traymenu", parent = "bar", each = "monitor", offset = S.popup_margin, width = 240, keyboard = true,
+  name = "traymenu", parent = "bar", each = "monitor", offset = S.popup_margin, width = 240 + 2 * S.popup_margin, keyboard = true,
   anchor_to = function() return "tray:" .. (open.item or "") end,
   visible = function(m) return open.item ~= nil and open.screen == m.name and level() ~= nil end,
   on_close = close,
   view = function()
-    local out = { bg = T.surface, border = T.border, radius = T.radius, pad = 4, gap = 2, animate = S.fast, enter = { opacity = 0, y = -6 }, exit = { opacity = 0, y = -6 } }
+    local out = { bg = T.surface, border = T.frame, radius = T.radius, pad = 4, gap = 2, animate = S.fast, enter = { opacity = 0, y = -6 }, exit = { opacity = 0, y = -6 } }
     if #open.path > 0 then
       out[1] = row {
         h = 28, pad_x = 8, gap = 8, radius = T.radius, hover_bg = T.hover, cursor = "pointer", ui.icon("󰅁", 14, T.grey1), ui.text("Back", T.label, T.grey2),
@@ -93,7 +93,7 @@ popup {
       }
     end
     for _, e in ipairs((level() or {}).children or {}) do if e.visible then out[#out + 1] = entry(e) end end
-    return col(out)
+    return popups.framed(col(out))
   end,
 }
 return M

@@ -4,6 +4,6 @@
 return {
     terminal = "kitty",
     file_manager = "kitty -e yazi",
-    menu = "~/.config/rofi/rofi-launcher.sh",
+    menu = "bloodshell ipc call shell toggleLauncher",
     main_mod = "SUPER",
 }

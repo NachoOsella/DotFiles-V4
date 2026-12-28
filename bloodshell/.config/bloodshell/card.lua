@@ -53,7 +53,7 @@ return function(p)
 
   local who = (p.toast and n.app ~= "" and n.app .. "  ·  " or "") .. inbox.ago(n.time)
   return stack {
-    bg = base, hover_bg = not critical and (p.toast and T.bg1 or T.bg2) or nil, border = p.toast and T.border or nil, radius = T.radius, clip = true, animate = S.fast,
+    bg = base, hover_bg = not critical and (p.toast and T.bg1 or T.bg2) or nil, border = p.toast and T.frame or nil, radius = T.radius, clip = true, animate = S.fast,
     cursor = default and "pointer" or nil, on_click = open, on_middle_click = function() notifications.dismiss(n.id) end,
     row {
       pad = { 10, 10, p.timeout and p.timeout > 0 and 12 or 10, 10 }, gap = 10, align = "start",

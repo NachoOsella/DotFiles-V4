@@ -1,7 +1,7 @@
 -- Battery and power profiles. In auto: power saver on battery, balanced when plugged in.
 local util = require("lib.util")
 local M = {}
-local s = state { auto = true }
+local s = persist("energy", { auto = true, profile = "balanced" })
 
 local NAMES = { ["power-saver"] = "Power saver", balanced = "Balanced", performance = "Performance" }
 local PROFILES = { saver = "power-saver", balanced = "balanced", performance = "performance" }
@@ -20,6 +20,11 @@ watch(function() return power.available and s.auto and automatic() end, function
   if profile then power.set_profile(profile) end
 end)
 
+-- A manual profile is applied again once the service answers.
+watch(function() return power.available end, function(available)
+  if available and not s.auto then power.set_profile(s.profile) end
+end)
+
 function M.set_mode(mode)
   if mode == "auto" then
     s.auto = true
@@ -27,8 +32,8 @@ function M.set_mode(mode)
     return "Automatic power mode"
   end
   if mode == "performance" and not M.has_performance() then return "Performance profile unavailable" end
-  s.auto = false
-  power.set_profile(PROFILES[mode])
+  s.auto, s.profile = false, PROFILES[mode]
+  power.set_profile(s.profile)
   return "Manual " .. mode .. " mode"
 end
 function M.toggle_performance() M.set_mode(M.mode() == "performance" and "auto" or "performance") end

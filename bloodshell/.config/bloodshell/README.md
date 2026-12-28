@@ -1,13 +1,15 @@
 # bloodshell config
 
-The same desktop as `quickshell/`, written in Lua for [bloodshell](https://github.com/NachoOsella/bloodshell): top bar, 12 menus, notifications, OSD, clipboard history, calculator and screenshot overlay.
+The same desktop as `quickshell/`, written in Lua for [bloodshell](https://github.com/NachoOsella/bloodshell): top bar, 14 menus, notifications, OSD, app launcher, emoji picker, clipboard history, calculator, screenshot overlay, lock screen and password prompt.
 
 ## Dependencies
 
-- `bloodshell` in `PATH` (build it with `tools/build.sh` in its repo and copy `build/bloodshell` to `~/.local/bin`)
+- `bloodshell` 0.1.4 or later, from the `bloodshell-bin` package: `install.sh` in its repo installs the latest release
 - JetBrainsMono Nerd Font, Symbols Nerd Font
 - iwd + systemd-networkd, PipeWire + WirePlumber (`wpctl`), UPower, power-profiles-daemon
 - `cliphist` + `wl-clipboard`, `qalc` (libqalculate), `libnotify`
+- `rofi-emoji` (only for its emoji database), `curl` (weather, from wttr.in)
+- Screenshots: `grim`, ImageMagick, `satty` (edit), `tesseract` with `eng` and `spa` data (text), `hyprpicker` (color)
 - Optional: BlueZ, `hyprsunset`, `brightnessctl` (only if the backlight is not writable), `gpu-screen-recorder`
 
 Quickshell, Qt and the Python iwd client are not used.
