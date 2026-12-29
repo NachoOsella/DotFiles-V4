@@ -4,6 +4,7 @@ gruvbox-dark-icons-gtk
 helium-browser-bin
 opentunnel-bin
 t3code-bin
+ttf-openmono-nerd
 twingate
 vesktop
 xdg-desktop-portal-termfilechooser

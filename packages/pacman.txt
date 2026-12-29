@@ -121,7 +121,6 @@ tokei
 ttf-dejavu
 ttf-fantasque-nerd
 ttf-firacode-nerd
-ttf-jetbrains-mono-nerd
 ttf-liberation
 ttf-nerd-fonts-symbols
 unrar

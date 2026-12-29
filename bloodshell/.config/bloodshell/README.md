@@ -5,7 +5,7 @@ Desktop shell written in Lua for [bloodshell](https://github.com/NachoOsella/blo
 ## Dependencies
 
 - `bloodshell` 0.1.4 or later (`curl -fsSL https://raw.githubusercontent.com/NachoOsella/bloodshell/main/install.sh | bash`)
-- JetBrainsMono Nerd Font, Symbols Nerd Font
+- [OpenMono Nerd](https://github.com/anomalyco/openmono), Symbols Nerd Font
 - iwd + systemd-networkd, PipeWire + WirePlumber (`wpctl`), UPower, power-profiles-daemon
 - `cliphist` + `wl-clipboard`, `qalc` (libqalculate), `libnotify`
 - `rofi-emoji` (only for its emoji database), `curl` (weather, from wttr.in)

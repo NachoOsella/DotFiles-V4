@@ -1,7 +1,7 @@
 -- Gruvbox Material Dark Hard, "Tint" system. Green is the only accent; yellow and red are warning
 -- and critical. State is shown with a tinted fill and colored text, never with borders.
 return {
-  font = "JetBrainsMono Nerd Font",
+  font = "OpenMono Nerd",
   icons = "Symbols Nerd Font",
 
   -- Surfaces, from darkest to lightest.
