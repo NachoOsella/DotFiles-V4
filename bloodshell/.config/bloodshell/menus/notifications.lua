@@ -1,16 +1,16 @@
-local T, ui, inbox, popups, card = require("theme"), require("lib.ui"), require("services.inbox"), require("services.popups"), require("card")
+local T, A, ui, inbox, popups, card = require("theme"), require("lib.motion"), require("lib.ui"), require("services.inbox"), require("services.popups"), require("card")
 
 local item = component(function(p) return card(p) end)
 local groups = component(function()
   if inbox.count() == 0 then
     return ui.empty(inbox.dnd and "󰂛" or "󰂚", "All caught up", inbox.dnd and "Do not disturb is on. New notifications wait here." or "New notifications show up here.")
   end
-  local out = { max_h = 560, gap = 8 }
+  local out = { max_h = 560, gap = 8, resize = true, ease = A.spring }
   for _, g in ipairs(inbox.groups()) do
-    local entries = { key = g.app, gap = 6, ui.section(g.app, {
-      slide = false, note = tostring(#g.entries), trailing = ui.icon_button { icon = "󰅖", height = 22, size = 13, on_click = function() inbox.dismiss_group(g.app) end },
+    local entries = { key = g.app, gap = 6, slide = true, animate = true, ease = A.spring, leave = A.row_leave, ui.section(g.app, {
+      note = tostring(#g.entries), trailing = ui.icon_button { icon = "󰅖", height = 22, size = 13, on_click = function() inbox.dismiss_group(g.app) end },
     }) }
-    for _, n in ipairs(g.entries) do entries[#entries + 1] = item { key = n.id, item = n } end
+    for _, n in ipairs(g.entries) do entries[#entries + 1] = col { key = "n" .. n.id, slide = true, animate = true, ease = A.spring, leave = A.row_leave, item { key = n.id, item = n } } end
     out[#out + 1] = col(entries)
   end
   return scroll(out)

@@ -26,7 +26,7 @@ local grid_view = component(function()
   local head = { gap = 2, h = 22, spacer(26) }
   for _, d in ipairs(DAYS) do head[#head + 1] = ui.caption(d, T.grey0, { grow = 1, w = 1, text_align = "center" }) end
   -- The names of the days stay; only the weeks slide.
-  local out = { key = "month:" .. view.offset, gap = 2, animate = A.travel, ease = A.spring, enter = way ~= 0 and { opacity = 0, x = 28 * way } or nil }
+  local out = { key = "month:" .. view.offset, gap = 2, animate = A.travel, ease = A.travel_spring, enter = way ~= 0 and { opacity = 0, x = 28 * way } or nil }
   for r = 0, rows - 1 do
     local n = week(y, m, 1 - first + r * 7)
     local line = { gap = 2, h = 30, ui.caption(n, n == this_week and T.accent or T.grey0, { w = 26, text_align = "center" }) }
@@ -60,6 +60,7 @@ end)
 local unread = component(function()
   local n = inbox.count()
   return ui.link_row {
+    key = "unread",
     icon = inbox.dnd and "󰂛" or "󰂚", label = n > 0 and n .. (n == 1 and " notification" or " notifications") or "No notifications",
     detail = inbox.dnd and "Do not disturb" or "", on_click = function() popups.push("notifications") end,
   }

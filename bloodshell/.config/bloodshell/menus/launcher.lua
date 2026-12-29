@@ -42,7 +42,7 @@ local entry = component(function(p)
   local icon = app.icon ~= "" and apps.icon(app.icon) or nil
   local detail = app.generic ~= "" and app.generic or app.comment
   return row {
-    h = 40, pad_x = 10, gap = 10, radius = T.radius, bg = current and T.active_fill or nil, hover_bg = not current and T.bg1 or nil, animate = A.micro, ease = A.ease_out, cursor = "pointer",
+    h = 40, pad_x = 10, gap = 10, radius = T.radius, hover_bg = not current and T.bg1 or nil, animate = A.micro, ease = A.ease_out, cursor = "pointer",
     on_click = function() launch(app) end,
     row { w = 24, h = 24, justify = "center", icon and image { src = icon, w = 24, h = 24 } or ui.icon("󰣆", T.icon_large, T.grey1) },
     ui.text(app.name, T.body, current and T.fg1 or T.fg0, { weight = current and 600 or 400, grow = 1, shrink = 1, animate = A.micro, ease = A.ease_out }),
@@ -53,7 +53,7 @@ local results = component(function()
   local found = filtered()
   if #found == 0 then return row { h = 60, justify = "center", ui.text("Nothing found", T.body, T.grey0) } end
   return list {
-    items = found, h = 420, gap = 2, selected = view.at, row = 40,
+    items = found, h = 420, gap = 2, selected = view.at, row = 40, mark = { bg = T.active_fill, radius = T.radius, animate = true, ease = A.spring },
     render = function(app, i) return entry { key = app.id, item = app, current = i == view.at } end,
   }
 end)

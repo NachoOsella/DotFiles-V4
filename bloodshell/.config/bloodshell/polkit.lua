@@ -15,7 +15,7 @@ overlay {
     local problem = r.error ~= "" and r.error or r.info
     return popups.float(col(popups.raise {
       pad = 14, gap = 10,
-      wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.modal_enter, exit = A.modal_exit,
+      resize = true, animate = true, ease = A.spring, enter = A.pop_enter, exit = A.pop_exit,
       row {
         gap = 10, ui.icon("󰒃", T.icon_large, T.accent),
         ui.text("Authentication required", T.title, T.fg1, { weight = 600, grow = 1 }),
@@ -32,7 +32,7 @@ overlay {
         },
       },
       problem ~= "" and row {
-        animate = A.fade, ease = A.ease_out, enter = A.note_enter,
+        animate = A.fade, ease = A.ease_out, enter = A.note_enter, leave = A.note_leave,
         ui.note(problem, r.error ~= "" and T.critical or T.grey1),
       },
       row {

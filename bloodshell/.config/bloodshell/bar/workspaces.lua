@@ -8,7 +8,7 @@ local function focus(what) hypr.dispatch("hl.dsp.focus({workspace = " .. what ..
 local number = component(function(p)
   local color = p.urgent and T.critical or p.focused and T.accent or p.active and T.fg0 or p.occupied and T.grey2 or T.grey0
   return row {
-    w = WIDTH, h = S.chip_height, radius = T.radius, justify = "center", cursor = "pointer", animate = A.fade, ease = A.ease_out, enter = A.chip_enter,
+    w = WIDTH, h = S.chip_height, radius = T.radius, justify = "center", cursor = "pointer", animate = A.fade, ease = A.ease_out, enter = A.chip_enter, leave = A.chip_leave, slide = A.settle,
     hit_top = 4, hit_bottom = 4, hit_left = p.key == 1 and S.bar_padding or 0,
     bg = p.urgent and T.crit_fill or nil,
     hover_bg = not p.urgent and not p.focused and T.hover or nil, press_bg = not p.urgent and not p.focused and T.pressed or nil,
@@ -36,7 +36,7 @@ return component(function()
     h = S.bar_height,
     row {
       key = "pill", align_self = "start", valign = "center", w = WIDTH, h = S.chip_height, radius = T.radius, bg = T.active_fill,
-      x = (at or 0) * (WIDTH + GAP), opacity = at and 1 or 0, animate = A.travel, ease = A.spring,
+      x = (at or 0) * (WIDTH + GAP), opacity = at and 1 or 0, animate = A.travel, ease = A.travel_spring,
     },
     row(out),
   }

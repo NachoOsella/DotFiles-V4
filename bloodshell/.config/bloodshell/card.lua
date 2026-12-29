@@ -40,7 +40,7 @@ return function(p)
   local field
   if writing then
     field = col {
-      pad_top = 8, gap = 4, wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter, on_click = function() end,
+      key = "reply", leave = A.drawer_leave, pad_top = 8, gap = 4, wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter, on_click = function() end,
       ui.field { h = 32, placeholder = n.placeholder ~= "" and n.placeholder or "Write a reply", text = inbox.reply.text,
         on_change = function(t) inbox.reply.text = t end, on_submit = inbox.send },
       ui.caption("Enter send  ·  Esc cancel", T.grey0),

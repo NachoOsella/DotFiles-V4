@@ -3,7 +3,7 @@ local S, A, inbox, popups, card = require("settings"), require("lib.motion"), re
 
 toast_stack {
   name = "toasts", namespace = "bloodshell:notifications", each = "monitor", anchor = { "top", "right" },
-  margin = { top = 0 }, width = 420 + popups.room, gap = -S.popup_margin - 8, ms = A.travel, slide = 28,
+  margin = { top = 0 }, width = 420 + popups.room, gap = -S.popup_margin - 8, ms = A.travel, ease = A.travel_spring, enter = A.toast_enter, exit = A.toast_exit,
   -- While one is being answered, the reply layer takes their place.
   visible = function(m) return popups.focused_screen() == m.name and not (inbox.reply.item and inbox.reply.toast) end,
   items = function() return inbox.toasts end,

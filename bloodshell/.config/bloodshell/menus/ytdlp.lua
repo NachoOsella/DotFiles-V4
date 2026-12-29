@@ -10,7 +10,8 @@ end
 local progress_box = component(function()
   if not ytdlp.downloading then return {} end
   return ui.panel {
-    gap = 6, wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter,
+    key = "progress",
+    gap = 6, wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter, leave = A.drawer_leave,
     row {
       gap = 8,
       ui.text(ytdlp.status, T.label, T.fg1, { weight = 600, grow = 1 }),
@@ -24,7 +25,7 @@ end)
 local recent = component(function()
   if #ytdlp.recent == 0 then return {} end
   return col {
-    gap = 2, ui.section("Recent"),
+    key = "recent", gap = 2, ui.section("Recent"),
     util.map(ytdlp.recent, function(item, i)
       return ui.list_row {
         key = i,

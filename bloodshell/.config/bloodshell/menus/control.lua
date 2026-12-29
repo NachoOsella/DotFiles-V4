@@ -117,6 +117,7 @@ local charge = component(function()
   local p, left = battery.percent, energy.remaining()
   local state = battery.full and " · Full" or left > 0 and " · " .. util.duration(left) .. (battery.charging and " to full" or " left") or battery.charging and " · Charging" or ""
   return ui.link_row {
+    key = "charge",
     icon = energy.icon(), icon_color = battery.charging and T.accent or p <= 15 and T.critical or p <= 30 and T.warning or T.grey2,
     label = p .. "%" .. state, detail = util.join(" · ", battery.rate > 0 and string.format("%.1f W", battery.rate), energy.profile_name()),
     on_click = function() popups.push("energy") end,
@@ -137,7 +138,7 @@ popups.menu {
     return {
       grid { cols = 2, gap = S.gap, wifi(), devices(), quiet(), performance(), microphone(), awake() },
       volume(), display(), playing(), heading(),
-      row { gap = S.gap, align = "stretch", cpu(), memory() },
+      row { key = "load", slide = A.settle, ease = A.ease_out, gap = S.gap, align = "stretch", cpu(), memory() },
       charge(),
     }
   end,

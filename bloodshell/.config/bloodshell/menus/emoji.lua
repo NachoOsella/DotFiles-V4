@@ -54,12 +54,13 @@ local results = component(function()
     gap = 8,
     list {
       items = rows, h = 6 * CELL, selected = math.floor((at - 1) / COLUMNS) + 1, row = CELL,
+      mark = { bg = T.active_fill, radius = T.radius, w = CELL, x = (at - 1) % COLUMNS * CELL, align_self = "start", animate = true, ease = A.spring },
       render = function(r)
         local out = { key = r.id, h = CELL }
         for i = r.from, math.min(#found, r.from + COLUMNS - 1) do
           out[#out + 1] = row {
             key = i, w = CELL, h = CELL, justify = "center", radius = T.radius, cursor = "pointer",
-            bg = i == at and T.active_fill or nil, hover_bg = i ~= at and T.bg1 or nil, animate = A.micro, ease = A.ease_out,
+            hover_bg = i ~= at and T.bg1 or nil, animate = A.micro, ease = A.ease_out,
             on_click = function() choose(found[i]) end,
             text { found[i][1], size = 24 },
           }

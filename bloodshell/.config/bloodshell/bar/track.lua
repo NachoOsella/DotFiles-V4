@@ -14,7 +14,7 @@ return component(function(m)
   local room = S.media_max_width - 24 - 8 - T.bar_icon
   return stack {
     key = "media", h = S.chip_height, max_w = S.media_max_width, radius = T.radius, clip = true, bg = T.bg1, cursor = "pointer", hit_top = 4, hit_bottom = 4,
-    border = active and T.accent or "#00000000", hover_border = not active and T.bg4 or nil, animate = A.fade, ease = A.ease_out, enter = A.chip_enter,
+    border = active and T.accent or "#00000000", hover_border = not active and T.bg4 or nil, animate = A.fade, ease = A.ease_out, enter = A.chip_enter, leave = A.chip_leave,
     on_click = function() popups.toggle("media", m.name) end,
     on_right_click = function() media.play_pause(p.id) end, on_middle_click = function() media.play_pause(p.id) end,
     on_wheel = wheel, on_hover = function(on) popups.hover_chip("media", on) end,

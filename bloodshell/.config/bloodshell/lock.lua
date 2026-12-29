@@ -52,7 +52,7 @@ end)
 -- Same height, padding and frame as the real bar, so locking does not move it.
 local function bar()
   return stack {
-    h = S.bar_height, valign = "start", bg = T.bg0, animate = A.travel, ease = A.spring, enter = { opacity = 0, y = -S.bar_height },
+    h = S.bar_height, valign = "start", bg = T.bg0, animate = A.travel, ease = A.travel_spring, enter = { opacity = 0, y = -S.bar_height },
     bar_layout {
       h = S.bar_height, pad_x = S.bar_padding, gap = 16,
       left = row { h = S.chip_height, pad_x = 8, gap = 6, radius = T.radius, bg = T.active_fill, C.icon("󰌾", T.accent), ui.text("Locked", T.bar_text, T.accent) },
@@ -67,7 +67,7 @@ end
 
 local clock = component(function()
   return col {
-    align = "center", animate = A.travel, ease = A.spring, enter = { opacity = 0, y = -10 },
+    align = "center", animate = A.travel, ease = A.travel_spring, enter = { opacity = 0, y = -10 },
     ui.text(time.format("%H:%M"), CLOCK, T.fg1, { weight = 600 }),
     ui.text(time.format("%A, %-d %B"), T.title, T.fg0),
   }
@@ -155,7 +155,7 @@ local panel = component(function()
   return col {
     w = S.popup_width, bg = T.surface, border = T.frame, radius = T.radius, gap = 8,
     pad = { 0, S.popup_padding, S.popup_padding, S.popup_padding },
-    wipe_from = "top", animate = A.travel, ease = A.spring, enter = { opacity = 0, y = 12, wipe = 0.94 },
+    wipe_from = "top", animate = A.travel, ease = A.travel_spring, enter = { opacity = 0, y = 12, wipe = 0.94 },
     row {
       h = S.header_height, gap = 8,
       ui.text(util.join("@", env.USER or "user", host.name), T.title, T.fg1, { weight = 600, grow = 1 }),

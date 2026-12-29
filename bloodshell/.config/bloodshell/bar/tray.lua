@@ -33,7 +33,7 @@ M.view = component(function(m)
   for _, item in ipairs(tray.items) do
     local function menu() if item.menu then show(item, m.name) else tray.activate(item.id, 0, 0) end end
     out[#out + 1] = row {
-      key = "tray:" .. item.id, w = 26, h = S.chip_height, justify = "center", radius = T.radius, hover_bg = T.hover, press_bg = T.pressed, animate = A.quick, ease = A.ease_out, enter = A.chip_enter, cursor = "pointer", hit_top = 4, hit_bottom = 4,
+      key = "tray:" .. item.id, w = 26, h = S.chip_height, justify = "center", radius = T.radius, hover_bg = T.hover, press_bg = T.pressed, animate = A.quick, ease = A.ease_out, enter = A.chip_enter, slide = A.settle, cursor = "pointer", hit_top = 4, hit_bottom = 4,
       on_click = item.only_menu and menu or function() tray.activate(item.id, 0, 0) end,
       on_right_click = menu, on_middle_click = function() tray.secondary(item.id, 0, 0) end,
       on_wheel = function(steps) tray.scroll(item.id, steps) end,

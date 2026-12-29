@@ -3,14 +3,13 @@
 local T, S, A, ui, inbox = require("theme"), require("settings"), require("lib.motion"), require("lib.ui"), require("services.inbox")
 local M = {}
 
-local s = state { active = nil, screen = nil, stack = {}, arrived = false, held = false }
+local s = state { active = nil, screen = nil, stack = {}, held = false }
 -- There is a wait between closing one menu and opening the next: this is the one coming next.
 local pending = state { name = nil, screen = nil }
 local switching
 -- Direction of the latest navigation ("open", "push", "back"), for spatial enter/exit motion.
 local nav = "open"
 -- Where the pointer is, to close when it leaves. Nothing is drawn from this, so it does not need `state`.
-local arriving
 local inside, chip, entered, leaving, anchored = false, nil, false, nil, nil
 
 -- The screenshot sits over the open menu without closing it. Its layer takes the keyboard, which makes
@@ -18,7 +17,9 @@ local inside, chip, entered, leaving, anchored = false, nil, false, nil, nil
 -- or their keyboard would win over the one of the screenshot; the frozen picture already shows them.
 local frozen = false
 function M.freeze() frozen = true end
-function M.hold() s.held = true end
+-- When it comes back it is already open: it does not unfold again.
+local back_again = false
+function M.hold() s.held, back_again = true, true end
 function M.held() return s.held end
 function M.is_frozen() return frozen end
 
@@ -126,7 +127,8 @@ end
 M.offset = -1
 function M.drop(n)
   n.bg, n.radius, n.corners, n.clip, n.shadow = T.surface, R, "bottom", true, T.shadow
-  n.wipe_from = "top"
+  -- Its height follows what is inside.
+  n.wipe_from, n.resize = "top", true
   return stack { col { pad = { 0, MARGIN, MARGIN + 4, MARGIN }, col(n) }, curve(true), curve(false) }
 end
 
@@ -177,15 +179,13 @@ function M.menu(o)
       local side = nav == "push" and A.push_enter or nav == "back" and A.back_enter or nil
       return M.drop {
         pad = { 0, S.popup_padding, S.popup_padding, S.popup_padding },
-        -- Once it is in place it takes the shorter curve, so it leaves quicker than it came, like the windows.
-        animate = s.arrived and A.quick or A.settle, ease = s.arrived and A.ease_out or A.spring,
-        enter = not s.arrived and (side and A.swap_enter or A.menu_enter) or nil, exit = M.can_go_back() and A.swap_exit or A.menu_exit,
+        animate = true, ease = A.spring, enter = not back_again and (side and A.swap_enter or A.menu_enter) or nil, exit = M.can_go_back() and A.swap_exit or A.menu_exit,
         on_hover = function(on)
           inside = on
           if on then entered = true end
           check_pointer()
         end,
-        col { gap = 8, animate = A.settle, ease = A.spring, enter = not s.arrived and side or nil, row(header), o.body(m) },
+        col { gap = 8, stagger = A.stagger, animate = true, ease = A.spring, enter = not back_again and side or nil, row(header), o.body(m) },
       }
     end,
   }
@@ -194,10 +194,8 @@ function M.icon_back()
   return ui.icon_button { icon = "󰅁", on_click = M.back }
 end
 
-watch(function() return s.active end, function(name)
+watch(function() return s.active end, function()
   reset_pointer()
-  if arriving then arriving:stop(); arriving = nil end
-  s.arrived = false
-  if name then arriving = timer(A.settle + 40, function() arriving = nil; s.arrived = true end) end
+  back_again = false
 end)
 return M

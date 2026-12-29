@@ -48,6 +48,7 @@ end)
 local traffic = component(function()
   if not net.connected() then return {} end
   return ui.panel {
+    key = "traffic",
     row {
       h = 18, gap = 12, ui.text("↓ " .. net.rate(network.down), T.label, T.aqua, { weight = 600 }), ui.text("↑ " .. net.rate(network.up), T.label, T.grey2, { weight = 600 }),
       spacer(), ui.caption("60 s"),
@@ -59,13 +60,14 @@ end)
 local function entry(n)
   local open, easy = ask.path == n.path, n.known or n.type == "open"
   return col {
-    key = n.path, slide = A.settle,
+    key = n.path, slide = A.settle, animate = true, ease = A.spring, leave = A.row_leave,
     ui.list_row {
       icon = net.icon(n.strength), label = n.name, sublabel = n.connecting and "Connecting…" or net.security(n) .. (n.known and " · saved" or ""),
       detail = (n.type == "open" and "" or "󰌾 ") .. util.round(n.strength * 100) .. "%", hover_detail = easy and "Connect" or "Join", expanded = open,
       on_click = not n.connecting and function() choose(n) end or nil,
     },
     open and row {
+      key = "password", leave = A.drawer_leave,
       h = 40, pad_left = 38, pad_right = 10, gap = 6, radius = T.radius, bg = T.bg1,
       wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter,
       ui.field { grow = 1, password = true, placeholder = "Password", text = ask.password, on_change = function(s) ask.password = s end, on_submit = join },
@@ -77,7 +79,7 @@ local nearby = component(function()
   if not network.enabled then return {} end
   local list = util.filter(network.networks, function(n) return not n.connected end)
   list = util.take(util.sorted(list, function(a, b) return a.strength > b.strength end), 8)
-  return { ui.section("Networks", { note = #list .. " found" }), col { gap = 2, util.map(list, entry) } }
+  return { ui.section("Networks", { note = #list .. " found" }), col { key = "nearby", gap = 2, util.map(list, entry) } }
 end)
 local problem = component(function() return ask.error ~= "" and ui.notice(ask.error, T.warning) or {} end)
 

@@ -11,8 +11,9 @@ return component(function()
   if not p then return {} end
   local art = player.art(p)
   return stack {
+    key = "player",
     h = 44, radius = T.radius, clip = true, bg = T.bg1,
-    wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter, fill {},
+    wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter, leave = A.drawer_leave, slide = A.settle, fill {},
     row {
       h = 44, gap = 4, pad_right = 4,
       row {

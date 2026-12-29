@@ -8,9 +8,9 @@ overlay {
   view = function()
     return popups.float(col(popups.raise {
       pad = 5,
-      wipe_from = "bottom", animate = A.settle, ease = A.spring, enter = A.osd_enter, exit = A.osd_exit,
+      animate = true, ease = A.spring, enter = A.pop_enter, exit = A.pop_exit,
       ui.fill_slider {
-        icon = osd.icon, track = T.bg0, h = S.slider_height + 2, value = osd.muted and 0 or osd.percent, to = osd.max, over = 100, muted = osd.muted,
+        enter = false, icon = osd.icon, track = T.bg0, h = S.slider_height + 2, value = osd.muted and 0 or osd.percent, to = osd.max, over = 100, muted = osd.muted,
         text = osd.muted and "mute" or osd.percent .. "%",
       },
     }))

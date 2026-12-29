@@ -12,8 +12,9 @@ function M.chip(n)
   n.name, n.screen, n.tone = nil, nil, nil
   n.h, n.pad_x, n.gap, n.radius, n.justify = S.chip_height, n.pad_x or 8, n.gap or 6, T.radius, "center"
   n.hit_top, n.hit_bottom, n.animate, n.ease = V, V, A.fade, A.ease_out
-  -- Modules that come and go drop from the edge of the screen.
-  n.enter = n.enter or A.chip_enter
+  -- Modules that come and go drop from the edge of the screen, and their neighbors make room.
+  -- No `leave`: it is placed from its group, which is aligned to the right and moves at once.
+  n.enter, n.slide = n.enter or A.chip_enter, A.settle
   if name then
     n.key = name
     n.on_click = n.on_click or function() popups.toggle(name, screen) end

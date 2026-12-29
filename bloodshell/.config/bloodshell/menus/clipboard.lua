@@ -17,7 +17,7 @@ local entry = component(function(p)
   local e, current = p.item, p.current
   local picture = e.image and clips.thumbnail(e)
   return row {
-    h = e.image and 72 or 34, pad_x = 10, gap = 10, radius = T.radius, bg = current and T.active_fill or nil, hover_bg = not current and T.bg1 or nil, animate = A.micro, ease = A.ease_out, cursor = "pointer",
+    h = e.image and 72 or 34, pad_x = 10, gap = 10, radius = T.radius, hover_bg = not current and T.bg1 or nil, animate = A.micro, ease = A.ease_out, cursor = "pointer",
     on_click = function() choose(e) end, on_middle_click = function() clips.remove(e) end,
     e.image and row { w = 84, h = 56, justify = "center", picture and image { src = picture, w = 84, h = 56 } },
     ui.text(e.text, e.image and T.caption or T.label, e.image and T.grey1 or current and T.fg1 or T.fg0, { grow = 1, animate = A.micro, ease = A.ease_out }),
@@ -27,7 +27,7 @@ local results = component(function()
   local found = filtered()
   if #found == 0 then return row { h = 60, justify = "center", ui.text(clips.loading and "Loading" or "Empty", T.body, T.grey0) } end
   return list {
-    items = found, h = 420, gap = 2, selected = view.at, row = function(e) return e.image and 72 or 34 end,
+    items = found, h = 420, gap = 2, selected = view.at, mark = { bg = T.active_fill, radius = T.radius, animate = true, ease = A.spring }, row = function(e) return e.image and 72 or 34 end,
     render = function(e, i) return entry { key = e.id, item = e, current = i == view.at } end,
   }
 end)

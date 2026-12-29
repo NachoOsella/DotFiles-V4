@@ -19,18 +19,19 @@ function M.caption(s, color, o) return M.text(s, T.caption, color or T.grey1, o)
 function M.note(s, color) return M.caption(s, color, { lines = 6 }) end
 -- The same for one that shows up on its own, such as an error.
 function M.notice(s, color)
-  return row { animate = A.fade, ease = A.ease_out, enter = A.note_enter, M.note(s, color) }
+  return row { key = "notice", animate = A.fade, ease = A.ease_out, enter = A.note_enter, leave = A.note_leave, slide = A.settle, M.note(s, color) }
 end
 
--- `slide` settles a block when something appears above it. It adds up when nested and follows the
--- scroll, so it is only for the direct blocks of a menu: `slide = false` anywhere else.
+-- `slide` settles a block when something appears above it, and `enter` brings the ones of a menu in one
+-- after another. A block needs a `key` if the ones above it come and go: without it, it would enter again.
 function M.panel(n)
   if n.slide == nil then n.slide = A.settle end
+  n.enter = n.enter or A.block_enter
   n.bg, n.radius, n.pad, n.gap = T.bg1, T.radius, { 8, 10, 8, 10 }, n.gap or 6
   return col(n)
 end
 
-function M.separator() return row { w = 9, justify = "center", row { w = 1, h = 14, bg = T.border } } end
+function M.separator() return row { w = 9, slide = A.settle, ease = A.ease_out, justify = "center", row { w = 1, h = 14, bg = T.border } } end
 
 -- Icon button, with or without text. `selected` tints it green and `filled` gives it a background.
 function M.icon_button(o)
@@ -134,7 +135,7 @@ function M.meter(value, o)
   value = math.max(0, math.min(1, value))
   return meter {
     value = value, color = o.color or by_load(value), track = T.bg3, radius = 2, clip = true,
-    w = o.w, h = o.h or 6, grow = o.grow, animate = o.animate or A.gauge, ease = A.spring,
+    w = o.w, h = o.h or 6, grow = o.grow, fill_animate = o.animate or A.gauge, fill_ease = A.gauge_spring,
   }
 end
 
@@ -148,7 +149,8 @@ function M.fill_slider(o)
   local live, h = o.enabled ~= false and o.on_change ~= nil, o.h or S.slider_height
   local n = {
     key = o.key, h = h, grow = o.grow, radius = T.radius, clip = true, track = o.track or T.bg1, value = ratio,
-    fill_animate = A.settle, animate = A.fade, ease = A.spring, slide = o.slide ~= nil and o.slide or (o.key and A.settle or nil),
+    fill_animate = A.settle, fill_ease = A.spring, animate = A.fade, ease = A.ease_out, slide = A.settle,
+    enter = o.enter == nil and A.block_enter or o.enter or nil, leave = o.key and A.row_leave or nil,
     color = o.muted and T.bg2 or over and T.warn_fill or T.active_fill, knob = ratio > 0 and 2 or nil, knob_color = edge,
     border_width = 1, hover_border = live and T.bg3 or nil, opacity = o.enabled == false and 0.4 or 1,
     row {
@@ -176,7 +178,7 @@ function M.fill_slider(o)
   -- Without a handler it is only a drawing, so it must not grab the pointer.
   return stack {
     key = n.key, h = h, grow = n.grow, radius = n.radius, clip = true, bg = n.track, opacity = n.opacity,
-    animate = A.fade, ease = A.ease_out,
+    animate = A.fade, ease = A.ease_out, enter = n.enter,
     row {
       h_frac = 1, w_frac = ratio, justify = "end", bg = n.color, animate = A.settle, ease = A.spring,
       ratio > 0 and row { w = 2, h = h, bg = edge, animate = A.fade, ease = A.ease_out },
@@ -190,12 +192,11 @@ end
 function M.list_row(o)
   local live = o.on_click ~= nil
   local detail = o.detail or ""
-  local slide = o.slide ~= nil and o.slide or (o.key and A.settle or nil)
   local out = {
     key = o.key, h = o.h or S.row_height, pad_x = 10, gap = 10, radius = T.radius,
     bg = o.selected and T.active_fill or o.expanded and T.bg1 or nil,
     hover_bg = live and (o.selected and T.active_hover or T.bg1) or nil, press_bg = live and not o.selected and T.bg2 or nil,
-    animate = A.quick, ease = A.ease_out, slide = slide, enter = o.enter,
+    animate = A.quick, ease = A.ease_out, slide = A.settle, enter = o.enter or A.block_enter, leave = o.key and A.row_leave or nil,
     cursor = live and "pointer" or nil, on_click = o.on_click, on_right_click = o.on_right_click,
     o.icon and M.icon(o.icon, 17, o.selected and T.accent or o.icon_color or T.grey2, { w = 18, animate = A.fade, ease = A.ease_out }),
     col {
@@ -222,8 +223,8 @@ end
 -- Row that opens another menu.
 function M.link_row(o)
   return row {
-    h = 32, pad_left = 10, pad_right = 4, radius = T.radius, bg = T.bg1, hover_bg = T.bg2, press_bg = T.bg3,
-    animate = A.quick, ease = A.ease_out, slide = A.settle, cursor = "pointer", on_click = o.on_click,
+    key = o.key, h = 32, pad_left = 10, pad_right = 4, radius = T.radius, bg = T.bg1, hover_bg = T.bg2, press_bg = T.bg3,
+    animate = A.quick, ease = A.ease_out, slide = A.settle, enter = A.block_enter, cursor = "pointer", on_click = o.on_click,
     M.icon(o.icon, T.icon, o.icon_color or T.grey2, { animate = A.fade, ease = A.ease_out }), spacer(10),
     M.text(o.label, T.label, T.fg0, { grow = 1, shrink = 1 }), spacer(8),
     M.caption(o.detail or "", T.grey1), spacer(4),
@@ -235,7 +236,7 @@ function M.section(title, o)
   o = o or {}
   local hover = o.on_click and T.fg1 or nil
   return row {
-    h = 24, gap = 6, slide = o.slide == nil and A.settle or o.slide or nil, cursor = o.on_click and "pointer" or nil, on_click = o.on_click,
+    key = o.key or "section:" .. title, h = 24, gap = 6, slide = A.settle, enter = A.block_enter, cursor = o.on_click and "pointer" or nil, on_click = o.on_click,
     M.caption(string.upper(title), T.grey1, { weight = 600, tracking = 0.7, grow = 1, hover_color = hover, animate = hover and A.quick or nil, ease = hover and A.ease_out or nil }),
     o.note and o.note ~= "" and M.caption(o.note, T.grey1, { shrink = 0 }),
     o.trailing,
