@@ -50,7 +50,7 @@ popups.menu {
   body = function()
     return {
       ui.field {
-        h = 34, pad = 10, bg = T.bg1, icon = "󰗃", size = T.body, placeholder = "Video or audio link",
+        h = 36, pad = 12, bg = T.bg1, border = T.bg4, icon = "󰌷", placeholder = "Video or audio link",
         text = ytdlp.url,
         on_change = function(s) ytdlp.url, ytdlp.error = s, "" end,
         on_submit = start,
