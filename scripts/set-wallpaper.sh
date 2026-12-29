@@ -1,10 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+SETTINGS_LUA="$DOTFILES_DIR/bloodshell/.config/bloodshell/settings.lua"
+
 WALLPAPER_PATH="${1:-}"
 
 if [[ -z "$WALLPAPER_PATH" ]]; then
-  WALLPAPER_PATH="$(rg -n "path\s*=\s*" hypr/.config/hypr/hyprpaper.conf | head -n1 | sed -E 's/.*path\s*=\s*//')"
+  WALLPAPER_PATH="$(python3 - "$SETTINGS_LUA" <<'PY'
+from pathlib import Path
+import os, re, sys
+
+text = Path(sys.argv[1]).read_text()
+m = re.search(r'^\s*wallpaper\s*=\s*(?:(?:\(env\.HOME or ""\)\s*\.\.\s*)"([^"]+)"|"([^"]+)")', text, re.M)
+if m:
+    if m.group(1) is not None:
+        print(os.environ.get("HOME", "") + m.group(1))
+    else:
+        print(m.group(2))
+PY
+)"
 fi
 
 if [[ -z "$WALLPAPER_PATH" ]]; then
@@ -12,39 +28,41 @@ if [[ -z "$WALLPAPER_PATH" ]]; then
   exit 1
 fi
 
+WALLPAPER_PATH="${WALLPAPER_PATH/#\~/$HOME}"
+WALLPAPER_PATH="$(realpath "$WALLPAPER_PATH")"
+
 if [[ ! -f "$WALLPAPER_PATH" ]]; then
   echo "Wallpaper file not found: $WALLPAPER_PATH"
   exit 1
 fi
 
-python3 - <<'PY' "$WALLPAPER_PATH"
+python3 - "$SETTINGS_LUA" "$WALLPAPER_PATH" <<'PY'
 from pathlib import Path
-import re, sys
+import os, re, sys
 
-wall = sys.argv[1]
-hyprpaper = Path('hypr/.config/hypr/hyprpaper.conf')
-lock_lua = Path('bloodshell/.config/bloodshell/lock.lua')
+settings = Path(sys.argv[1])
+wall = sys.argv[2]
+home = os.environ.get("HOME", "")
 
-hp = hyprpaper.read_text()
-lines = []
-for line in hp.splitlines():
-    if line.strip().startswith('path = '):
-        indent = line[: len(line) - len(line.lstrip())]
-        lines.append(f"{indent}path = {wall}")
-    else:
-        lines.append(line)
-hyprpaper.write_text("\n".join(lines) + "\n")
+if home and wall.startswith(home + "/"):
+    rel = wall[len(home):]
+    val = f'(env.HOME or "") .. "{rel}"'
+else:
+    val = f'"{wall}"'
 
-if lock_lua.exists():
-    lua = lock_lua.read_text()
-    rel = wall[2:] if wall.startswith('~/') else None
-    val = f'(env.HOME or "") .. "/{rel}"' if rel is not None else f'"{wall}"'
-    lua = re.sub(r'^local WALLPAPER = .*', f'local WALLPAPER = {val}', lua, count=1, flags=re.M)
-    lock_lua.write_text(lua)
-
+lua = settings.read_text()
+updated, count = re.subn(
+    r'^(\s*)wallpaper\s*=\s*.*$',
+    rf'\1wallpaper = {val},',
+    lua,
+    count=1,
+    flags=re.M,
+)
+if count != 1:
+    raise SystemExit(f"Could not find wallpaper setting in {settings}")
+settings.write_text(updated)
 print(f"Wallpaper configured: {wall}")
 PY
 
 echo "Updated wallpaper in:"
-echo "  hypr/.config/hypr/hyprpaper.conf"
-echo "  bloodshell/.config/bloodshell/lock.lua"
+echo "  bloodshell/.config/bloodshell/settings.lua"

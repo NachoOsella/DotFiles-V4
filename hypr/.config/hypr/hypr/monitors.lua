@@ -89,16 +89,6 @@ local function bind_workspace_range(first, last, monitor_name, default_workspace
     end
 end
 
-local function refresh_wallpaper()
-    -- Bloodshell tracks outputs on its own. hyprpaper hands the configured wallpaper to
-    -- every output it knows about, so re-issuing the request is enough here and avoids
-    -- the flash of restarting the daemon on each hotplug.
-    hl.exec_cmd([[
-hyprctl hyprpaper wallpaper ,"$HOME/dotfiles/assets/wallpapers/wallpaper.png" >/dev/null 2>&1 ||
-    { pgrep -x hyprpaper >/dev/null || hyprpaper >/dev/null 2>&1 & }
-]])
-end
-
 local function apply_laptop_profile()
     if lid_closed then
         -- Closed lid without an external output: keep the panel off instead of lighting
@@ -107,25 +97,15 @@ local function apply_laptop_profile()
         return
     end
 
-    local internal_was_active = output_is_active(outputs.internal.name)
     configure_output(outputs.internal)
     move_workspace_range(1, 10, outputs.internal.name)
-
-    if not internal_was_active then
-        refresh_wallpaper()
-    end
 end
 
 local function apply_dual_profile()
-    local internal_was_active = output_is_active(outputs.internal.name)
     configure_output(outputs.external)
     configure_output(outputs.internal)
     move_workspace_range(1, 5, outputs.external.name)
     move_workspace_range(6, 10, outputs.internal.name)
-
-    if not internal_was_active then
-        refresh_wallpaper()
-    end
 end
 
 local function apply_docked_profile()
@@ -142,10 +122,6 @@ local function apply_docked_profile()
     end
 
     configure_output(outputs.external, "0x0")
-
-    if internal_was_active then
-        refresh_wallpaper()
-    end
 end
 
 local function reconcile_outputs()

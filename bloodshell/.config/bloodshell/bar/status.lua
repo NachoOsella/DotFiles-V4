@@ -1,5 +1,5 @@
--- What shows up only while it matters: recording, screen sharing, microphone, and keeping awake.
-local T, sound, recording, session, popups = require("theme"), require("services.sound"), require("services.recording"), require("services.session"), require("services.popups")
+-- What shows up only while it matters: recording, downloads, screen sharing, microphone, and keeping awake.
+local T, sound, recording, ytdlp, session, popups = require("theme"), require("services.sound"), require("services.recording"), require("services.ytdlp"), require("services.session"), require("services.popups")
 local C = require("bar.chip")
 
 return component(function(m)
@@ -14,6 +14,10 @@ return component(function(m)
     gap = 2,
     recording.recording and C.chip {
       tone = "crit", on_click = recording.stop, C.icon("󰻃", T.critical), C.number(recording.elapsed_text(), T.critical, "00:00"),
+    },
+    ytdlp.downloading and C.chip {
+      on_click = function() popups.toggle("ytdlp", m.name) end,
+      C.icon("󰇚", T.accent), C.number(ytdlp.percent_text(), T.accent, "100%"),
     },
     sound.screen_shared() and C.chip { tone = "crit", C.icon("󰹑", T.critical) },
     live and not audio.mic_muted and mic("warn", "󰍬", T.warning),

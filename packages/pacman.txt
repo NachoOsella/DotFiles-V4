@@ -27,7 +27,6 @@ gst-plugin-pipewire
 htop
 hypridle
 hyprland
-hyprpaper
 hyprpicker
 hyprshot
 imagemagick
@@ -88,7 +87,6 @@ qt6-virtualkeyboard
 qt6-wayland
 quickshell
 refind
-rofi
 rofi-emoji
 satty
 sddm

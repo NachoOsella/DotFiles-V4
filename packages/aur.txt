@@ -4,5 +4,6 @@ gruvbox-dark-icons-gtk
 spotifast-bin
 ttf-openmono-nerd
 vesktop
+xdg-desktop-portal-termfilechooser
 yay
 yay-debug

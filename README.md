@@ -11,7 +11,7 @@
 
 Arch + Hyprland the way I actually use it. Warm Gruvbox Material Dark Hard, tight 3 px corners, minimal margins, no animations I did not ask for, and everything reachable without leaving the keyboard.
 
-Kitty · Fish · Starship · Quickshell · Rofi · Neovim · Yazi · Fastfetch
+Kitty · Fish · Starship · Bloodshell · Neovim · Yazi · Fastfetch
 
 </div>
 
@@ -23,11 +23,11 @@ I keep it simple. One tool per job, all tied together with Gruvbox Material Dark
 
 | Area | What I use |
 | --- | --- |
-| Window manager | Hyprland with Hypridle and Hyprpaper |
+| Window manager | Hyprland with Hypridle |
 | Shell | Fish + Starship |
 | Terminal | Kitty |
 | Editor | Neovim on top of LazyVim |
-| Launcher | Bloodshell (Rofi only for the yt-dlp prompt) |
+| Launcher | Bloodshell |
 | Bar and desktop widgets | Quickshell |
 | File management | Yazi in the terminal, pcmanfm-qt for the rest |
 | System | PipeWire, iwd with systemd-networkd, power-profiles-daemon, SDDM with the sddm-gruvbox theme, btop, Fastfetch, zathura, KeePassXC |
@@ -36,7 +36,7 @@ Wallpapers live in `assets/wallpapers`. The Death Star one in the header is the 
 
 ## Design: Tint
 
-Quickshell, Rofi, Hyprland and Kitty share one small design system called Tint.
+Bloodshell, Hyprland and Kitty share one small design system called Tint.
 
 - State is a tinted fill with colored text: green tint for on and selected, yellow for warnings, red for critical. No accent borders or underlines.
 - 3 px corners everywhere. Depth comes from surface tones and 1 px frames, not shadows.
@@ -139,11 +139,10 @@ Everything is a Stow package. Each folder at the root maps to `~/.config` or sim
 ```
 dotfiles/
 ├── assets/               # screenshots/ and wallpapers/
-├── hypr/                 # Hyprland, Hypridle, Hyprpaper, keybinds in hypr/.config/hypr/hypr/binds.lua
+├── hypr/                 # Hyprland, Hypridle, keybinds in hypr/.config/hypr/hypr/binds.lua
 ├── quickshell/           # bar, control center with drill-down menus, notifications, OSD, clipboard, calculator, screenshots
 ├── kitty/ fish/ starship/# terminal stack
 ├── nvim/                 # LazyVim setup, plugins in lua/plugins/
-├── rofi/                 # yt-dlp prompt
 ├── yazi/ btop/ fastfetch/ lsd/ zathura/ gtk/ qt/ ...
 ├── packages/
 │   ├── pacman.txt        # 130 official packages

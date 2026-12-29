@@ -7,8 +7,6 @@
 local T, S, ui, util, C = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("bar.chip")
 local tel, player, energy, sound = require("services.telemetry"), require("services.player"), require("services.energy"), require("services.sound")
 
--- scripts/set-wallpaper.sh rewrites this line.
-local WALLPAPER = (env.HOME or "") .. "/dotfiles/assets/wallpapers/wallpaper.png"
 local BLUR, SCRIM = 24, "#1d202180"
 -- The clock is read from afar, so it is the only text outside the type scale.
 local CLOCK, FIELD_HEIGHT, STRIP_HEIGHT = 112, 40, 44
@@ -151,7 +149,7 @@ lock_screen {
   view = function()
     return stack {
       w_frac = 1, h_frac = 1, bg = T.bg0,
-      image { src = WALLPAPER, w_frac = 1, h_frac = 1, fit = "cover", blur = BLUR },
+      image { src = S.wallpaper, w_frac = 1, h_frac = 1, fit = "cover", blur = BLUR },
       row { w_frac = 1, h_frac = 1, bg = SCRIM },
       -- Two parts that meet at a fixed height: a message or a song never moves the clock or the field.
       col {

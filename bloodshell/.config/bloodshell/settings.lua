@@ -11,4 +11,6 @@ return {
   battery_low = 20, battery_critical = 10,
   -- City for the weather, such as "Cordoba". Empty: wttr.in guesses it from the IP address.
   weather_location = "",
+  -- scripts/set-wallpaper.sh rewrites this line.
+  wallpaper = (env.HOME or "") .. "/dotfiles/assets/wallpapers/wallpaper.png",
 }

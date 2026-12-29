@@ -18,9 +18,9 @@ end)
 return component(function()
   local persistent = #hypr.monitors > 1 and S.persistent_dual or S.persistent
   local shown, urgent, windows = {}, {}, {}
-  for _, m in ipairs(hypr.monitors) do shown[m.workspace] = true end
-  for _, id in ipairs(hypr.urgent) do urgent[id] = true end
-  for _, w in ipairs(hypr.workspaces) do windows[w.id] = w.windows end
+  for _, m in ipairs(hypr.monitors) do if m.workspace then shown[m.workspace] = true end end
+  for _, id in ipairs(hypr.urgent) do if id then urgent[id] = true end end
+  for _, w in ipairs(hypr.workspaces) do if w.id then windows[w.id] = w.windows end end
   local out = { gap = 2, h = S.bar_height, on_wheel = function(steps) focus(steps < 0 and '"e-1"' or '"e+1"') end }
   for i = 1, S.workspaces do
     local occupied, focused = (windows[i] or 0) > 0, hypr.active_workspace == i

@@ -1,6 +1,6 @@
 # bloodshell config
 
-The same desktop as `quickshell/`, written in Lua for [bloodshell](https://github.com/NachoOsella/bloodshell): top bar, 14 menus, notifications, OSD, app launcher, emoji picker, clipboard history, calculator, screenshot overlay, lock screen and password prompt.
+The same desktop as `quickshell/`, written in Lua for [bloodshell](https://github.com/NachoOsella/bloodshell): wallpaper, top bar, 15 menus, notifications, OSD, app launcher, emoji picker, clipboard history, calculator, yt-dlp downloader, screenshot overlay, lock screen and password prompt.
 
 ## Dependencies
 
@@ -34,7 +34,7 @@ settings.lua     sizes and timings
 lib/             shared widgets (ui) and helpers (util)
 services/        state behind the menus: popups, inbox, sound, energy, clips, recording...
 bar/  menus/     bar modules and the 12 menus
-card.lua toasts.lua osd.lua screenshot.lua
+wallpaper.lua card.lua toasts.lua osd.lua screenshot.lua
 ```
 
 The design rules are the ones in `quickshell/.config/quickshell/README.md`.

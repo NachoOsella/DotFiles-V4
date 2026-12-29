@@ -40,6 +40,13 @@ hl.window_rule({
 
 -- File choosers and confirmations should not take over the dwindle layout.
 hl.window_rule({
+    name = "termfilechooser",
+    match = { class = "^(termfilechooser)$" },
+    float = true,
+    size = "(monitor_w*0.65) (monitor_h*0.70)",
+    center = true,
+})
+hl.window_rule({
     name = "file-chooser-dialogs",
     match = { title = "^(Open File|Save File|Select a File|Choose a File)$" },
     float = true,
@@ -56,17 +63,16 @@ hl.window_rule({
 hl.window_rule({ name = "steam-friends-size", match = { class = "steam", title = "Friends List" }, size = "30% 100%" })
 hl.window_rule({ name = "steam-main-size", match = { class = "steam", title = "Steam" }, size = "70% 100%" })
 
--- Disable animations for screenshot and selection layers.
+-- No compositor animations for selection overlays, nor for Bloodshell, which animates its own surfaces.
 hl.layer_rule({ name = "hyprpicker-no-animation", match = { namespace = "^(hyprpicker)$" }, no_anim = true })
 hl.layer_rule({ name = "selection-no-animation", match = { namespace = "^(selection)$" }, no_anim = true })
-hl.layer_rule({ name = "screenshot-overlay-no-animation", match = { namespace = "^bloodshell:screenshot$" }, no_anim = true })
+hl.layer_rule({ name = "bloodshell-no-animation", match = { namespace = "^bloodshell:" }, no_anim = true })
 
--- Blur behind translucent Bloodshell and Rofi layers without compositor animations.
+-- Blur behind translucent Bloodshell layers.
 hl.layer_rule({
     name = "shell-blur",
-    match = { namespace = "^(bloodshell:(bar|notifications|osd)|rofi)$" },
+    match = { namespace = "^bloodshell:(bar|notifications|osd)$" },
     blur = true,
     blur_popups = true,
     ignore_alpha = 0.3,
-    no_anim = true,
 })

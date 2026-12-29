@@ -31,7 +31,6 @@ PACKAGES=(
 	"fish"
 	"nvim"
 	"quickshell"
-	"rofi"
 	"lazygit"
 	"yazi"
 	"btop"
@@ -45,6 +44,7 @@ PACKAGES=(
 	"keepassxc"
 	"pi"
 	"pcmanfm-qt"
+	"xdg-desktop-portal"
 )
 
 banner() {
