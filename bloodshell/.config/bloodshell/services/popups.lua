@@ -94,9 +94,11 @@ function M.focused_screen()
 end
 
 -- Closes by itself 700 ms after the pointer leaves the menu and its module, if it had entered.
+-- Not the ones that open with a shortcut, in the center: they are for typing, and as the results shrink
+-- the menu moves away from a pointer that is still.
 local function check_pointer()
   if leaving then leaving:stop(); leaving = nil end
-  if s.active and not frozen and entered and not inside and chip ~= anchored then
+  if s.active and anchored ~= "center" and not frozen and entered and not inside and chip ~= anchored then
     -- Not in the middle of an answer.
     leaving = timer(700, function() leaving = nil; if not (inbox.reply.item and not inbox.reply.toast) then M.close() end end)
   end
