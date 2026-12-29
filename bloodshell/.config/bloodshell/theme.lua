@@ -15,9 +15,11 @@ return {
   active_fill = "#333e34", active_hover = "#3c493d", warn_fill = "#473c29", crit_fill = "#442e2d", net_fill = "#2e3b3b",
 
   surface = "#1d2021", hover = "#32302f", pressed = "#3c3836", border = "#3c3836",
-  -- Around whatever floats (menus, toasts, indicators): much lighter than `border`, which only splits
-  -- what is inside, so a menu never melts into a window of the same gray.
-  frame = "#7c6f64",
+  -- What comes out of the bar has its color and no line: it is the same piece. What appears on its own
+  -- (toasts, indicators, the password prompt) floats, one tone lighter. Both cast a shadow. `frame` is only for the
+  -- lock screen and the screenshot tool, which sit on a picture.
+  raised = "#282828", frame = "#7c6f64",
+  shadow = { y = 4, blur = 12, color = "#00000080" }, radius_float = 8,
   radius = 3,
 
   -- Font sizes in logical pixels.

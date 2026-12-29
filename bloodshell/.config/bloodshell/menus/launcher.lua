@@ -1,5 +1,5 @@
 -- Application launcher: type, move with the arrows and press Enter. The ones used most come first.
-local T, ui, util, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.popups")
+local T, A, ui, util, popups = require("theme"), require("lib.motion"), require("lib.ui"), require("lib.util"), require("services.popups")
 local view = state { query = "", at = 1 }
 local saved = persist("launcher", { used = {} })
 
@@ -42,10 +42,10 @@ local entry = component(function(p)
   local icon = app.icon ~= "" and apps.icon(app.icon) or nil
   local detail = app.generic ~= "" and app.generic or app.comment
   return row {
-    h = 40, pad_x = 10, gap = 10, radius = T.radius, bg = current and T.active_fill or nil, hover_bg = not current and T.bg1 or nil, cursor = "pointer",
+    h = 40, pad_x = 10, gap = 10, radius = T.radius, bg = current and T.active_fill or nil, hover_bg = not current and T.bg1 or nil, animate = A.micro, ease = A.ease_out, cursor = "pointer",
     on_click = function() launch(app) end,
     row { w = 24, h = 24, justify = "center", icon and image { src = icon, w = 24, h = 24 } or ui.icon("󰣆", T.icon_large, T.grey1) },
-    ui.text(app.name, T.body, current and T.fg1 or T.fg0, { weight = current and 600 or 400, grow = 1, shrink = 1 }),
+    ui.text(app.name, T.body, current and T.fg1 or T.fg0, { weight = current and 600 or 400, grow = 1, shrink = 1, animate = A.micro, ease = A.ease_out }),
     detail ~= "" and ui.caption(detail, current and T.grey2 or T.grey1, { max_w = 220 }),
   }
 end)

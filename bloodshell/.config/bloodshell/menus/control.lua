@@ -1,5 +1,5 @@
 -- Summary of everything. Each arrow opens the menu for that part; Back or Escape returns here.
-local T, S, ui, util, popups = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("services.popups")
+local T, A, S, ui, util, popups = require("theme"), require("lib.motion"), require("settings"), require("lib.ui"), require("lib.util"), require("services.popups")
 local sound, energy, inbox, net, bt = require("services.sound"), require("services.energy"), require("services.inbox"), require("services.net"), require("services.bt")
 local session, light, tel, player = require("services.session"), require("services.light"), require("services.telemetry"), require("services.player")
 local mini = require("menus.mini_player")
@@ -9,21 +9,21 @@ local function tile(o)
   local off, on = o.enabled == false, o.on
   local hover, menu = on and T.active_hover or T.bg2, o.menu and function() popups.push(o.menu) end
   return row {
-    h = S.tile_height, radius = T.radius, clip = true, bg = on and T.active_fill or T.bg1, opacity = off and 0.4 or 1, animate = S.fast,
+    h = S.tile_height, radius = T.radius, clip = true, bg = on and T.active_fill or T.bg1, opacity = off and 0.4 or 1, animate = A.fade, ease = A.ease_out,
     row {
-      h = S.tile_height, grow = 1, w = 1, pad_left = 10, pad_right = 8, gap = 10, radius = T.radius, hover_bg = not off and hover or nil, press_bg = not off and T.bg3 or nil,
+      h = S.tile_height, grow = 1, w = 1, pad_left = 10, pad_right = 8, gap = 10, radius = T.radius, animate = A.quick, ease = A.ease_out, hover_bg = not off and hover or nil, press_bg = not off and T.bg3 or nil,
       cursor = not off and "pointer" or nil, on_click = not off and o.toggle or nil, on_right_click = not off and (menu or o.toggle) or nil,
-      ui.icon(o.icon, T.icon_large, on and T.accent or T.grey1, { w = 20 }),
+      ui.icon(o.icon, T.icon_large, on and T.accent or T.grey1, { w = 20, animate = A.fade, ease = A.ease_out }),
       col {
         grow = 1, shrink = 1, gap = 1,
-        ui.text(o.label, T.label, on and T.fg1 or T.fg0, { weight = 600 }),
+        ui.text(o.label, T.label, on and T.fg1 or T.fg0, { weight = 600, animate = A.fade, ease = A.ease_out }),
         o.detail ~= "" and ui.caption(o.detail, on and T.grey2 or T.grey1),
       },
     },
     menu and row {
-      w = 30, h = S.tile_height, radius = T.radius, hover_bg = not off and hover or nil, press_bg = not off and T.bg3 or nil,
+      w = 30, h = S.tile_height, radius = T.radius, animate = A.quick, ease = A.ease_out, hover_bg = not off and hover or nil, press_bg = not off and T.bg3 or nil,
       cursor = not off and "pointer" or nil, on_click = not off and menu or nil,
-      row { w = 1, h = S.tile_height, bg = T.bg0 }, row { grow = 1, justify = "center", ui.icon("󰅂", 15, on and T.accent or T.grey1) },
+      row { w = 1, h = S.tile_height, bg = T.bg0 }, row { grow = 1, justify = "center", ui.icon("󰅂", 15, on and T.accent or T.grey1, { animate = A.fade, ease = A.ease_out }) },
     },
   }
 end

@@ -95,7 +95,6 @@ window {
     popups.first_screen = popups.first_screen or m.name
     return stack {
       bg = T.bg0,
-      row { h = 1, bg = T.border, valign = "end" },
       -- The menus that open with a shortcut and have no module hang from here.
       row { key = "center", w = 1, h = S.bar_height, align_self = "center" },
       bar_layout {

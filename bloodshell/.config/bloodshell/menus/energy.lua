@@ -35,7 +35,7 @@ local profile = component(function()
   local options = { { "auto", "Auto" }, { "saver", "Saver" }, { "balanced", "Balanced" } }
   if energy.has_performance() then options[4] = { "performance", "Performance" } end
   return {
-    ui.section("Power profile"), ui.segmented { options = options, current = mode, on_select = energy.set_mode },
+    ui.section("Power profile"), ui.segmented { w = S.popup_width - 2 * S.popup_padding, options = options, current = mode, on_select = energy.set_mode },
     ui.note(CAPTIONS[mode] or "On battery it runs Power saver, on AC Balanced. Now: " .. energy.profile_name() .. "."),
   }
 end)

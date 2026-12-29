@@ -1,4 +1,4 @@
-local T, ui, util, bt, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.bt"), require("services.popups")
+local T, A, ui, util, bt, popups = require("theme"), require("lib.motion"), require("lib.ui"), require("lib.util"), require("services.bt"), require("services.popups")
 
 local function device(d, o)
   local level = d.battery
@@ -40,7 +40,7 @@ popups.menu {
   end,
   actions = function()
     return {
-      bluetooth.enabled and ui.icon_button { icon = "󰑓", selected = bluetooth.discovering, on_click = function() bluetooth.scan(not bluetooth.discovering) end },
+      bluetooth.enabled and ui.icon_button { icon = "󰑓", selected = bluetooth.discovering, loop = bluetooth.discovering and A.spin or nil, on_click = function() bluetooth.scan(not bluetooth.discovering) end },
       ui.header_switch(bluetooth.enabled, function() bluetooth.set_enabled(not bluetooth.enabled) end, bluetooth.available),
     }
   end,

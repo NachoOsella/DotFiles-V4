@@ -12,7 +12,7 @@ end
 require("toasts")
 require("reply")
 require("osd")
-require("screenshot")
+local screenshot = require("screenshot")
 require("lock")
 require("polkit")
 require("services.battery_alert")
@@ -21,16 +21,17 @@ require("services.battery_alert")
 local function toggle(name) popups.toggle(name, popups.focused_screen()) end
 for f, name in pairs {
   toggleControlCenter = "control", toggleNotificationCenter = "notifications", togglePowerMenu = "power", toggleCalculator = "calculator",
-  toggleClipboard = "clipboard", toggleScreenshotMenu = "screenshot",
+  toggleClipboard = "clipboard",
   toggleLauncher = "launcher", toggleEmoji = "emoji", toggleDownload = "ytdlp",
 } do ipc.on("shell", f, function() toggle(name) end) end
+ipc.on("shell", "toggleScreenshotMenu", function() screenshot.toggle(popups.focused_screen()) end)
 ipc.on("shell", "togglePopup", toggle)
-ipc.on("shell", "closePopups", popups.close)
+ipc.on("shell", "closePopups", function() screenshot.close(); popups.close() end)
 ipc.on("shell", "showVolumeOsd", sound.show)
 ipc.on("shell", "showBrightnessOsd", light.show)
 -- Stops the recording if there is one; otherwise opens the screenshot tool in record mode.
 ipc.on("shell", "toggleRecording", function()
   if recording.recording then return recording.stop() end
   recording.requested = true
-  popups.open("screenshot", popups.focused_screen())
+  screenshot.open(popups.focused_screen())
 end)

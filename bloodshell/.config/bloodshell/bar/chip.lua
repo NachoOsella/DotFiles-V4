@@ -1,7 +1,7 @@
 -- Bar module: a 22 px pill whose click area reaches the edge of the screen.
 -- chip { name = "sound", screen, tone = "warn"|"crit", content..., on_click, on_right_click, ... }
 -- With `name` it opens that menu and stays green while the menu is open.
-local T, S, ui, popups = require("theme"), require("settings"), require("lib.ui"), require("services.popups")
+local T, S, A, ui, popups = require("theme"), require("settings"), require("lib.motion"), require("lib.ui"), require("services.popups")
 local M = {}
 
 local V = (S.bar_height - S.chip_height) / 2
@@ -11,7 +11,9 @@ function M.chip(n)
   local active = name and popups.is_root(name, screen)
   n.name, n.screen, n.tone = nil, nil, nil
   n.h, n.pad_x, n.gap, n.radius, n.justify = S.chip_height, n.pad_x or 8, n.gap or 6, T.radius, "center"
-  n.hit_top, n.hit_bottom, n.animate = V, V, S.fast
+  n.hit_top, n.hit_bottom, n.animate, n.ease = V, V, A.fade, A.ease_out
+  -- Modules that come and go drop from the edge of the screen.
+  n.enter = n.enter or A.chip_enter
   if name then
     n.key = name
     n.on_click = n.on_click or function() popups.toggle(name, screen) end
@@ -34,7 +36,12 @@ function M.colors(name, screen, tone)
   local c = tone == "crit" and T.critical or tone == "warn" and T.warning or T.fg0
   return c, c
 end
-function M.icon(s, color, o) return ui.icon(s, o and o.size or T.bar_icon, color, o) end
+function M.icon(s, color, o)
+  o = o or {}
+  local size = o.size or T.bar_icon
+  o.animate, o.ease = A.fade, A.ease_out
+  return ui.icon(s, size, color, o)
+end
 -- Number with its width reserved, so the bar does not move.
-function M.number(s, color, reserve) return ui.text(s, T.bar_text, color, { reserve = reserve or "100%", text_align = "end", elide = false }) end
+function M.number(s, color, reserve) return ui.text(s, T.bar_text, color, { reserve = reserve or "100%", text_align = "end", elide = false, animate = A.fade, ease = A.ease_out }) end
 return M

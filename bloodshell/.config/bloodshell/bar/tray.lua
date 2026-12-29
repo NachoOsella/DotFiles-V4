@@ -1,12 +1,15 @@
 -- Tray. Each program's menu is drawn with the bar colors.
-local T, S, ui = require("theme"), require("settings"), require("lib.ui")
+local T, S, A, ui = require("theme"), require("settings"), require("lib.motion"), require("lib.ui")
 local popups = require("services.popups")
 local open = state { item = nil, screen = nil, path = {} }
 local M = {}
+-- Which way the last submenu went: 1 deeper, -1 back, 0 just opened.
+local way = 0
 
 local function close()
   if open.item then tray.close_menu(open.item) end
   open.item, open.path = nil, {}
+  way = 0
 end
 local function show(item, screen)
   if open.item == item.id then return close() end
@@ -30,7 +33,7 @@ M.view = component(function(m)
   for _, item in ipairs(tray.items) do
     local function menu() if item.menu then show(item, m.name) else tray.activate(item.id, 0, 0) end end
     out[#out + 1] = row {
-      key = "tray:" .. item.id, w = 26, h = S.chip_height, justify = "center", radius = T.radius, hover_bg = T.hover, press_bg = T.pressed, cursor = "pointer", hit_top = 4, hit_bottom = 4,
+      key = "tray:" .. item.id, w = 26, h = S.chip_height, justify = "center", radius = T.radius, hover_bg = T.hover, press_bg = T.pressed, animate = A.quick, ease = A.ease_out, enter = A.chip_enter, cursor = "pointer", hit_top = 4, hit_bottom = 4,
       on_click = item.only_menu and menu or function() tray.activate(item.id, 0, 0) end,
       on_right_click = menu, on_middle_click = function() tray.secondary(item.id, 0, 0) end,
       on_wheel = function(steps) tray.scroll(item.id, steps) end,
@@ -56,13 +59,14 @@ local function entry(e)
   if e.separator then return row { h = 1, bg = T.border } end
   local sub = e.children and #e.children > 0
   return row {
-    h = 28, pad_x = 8, gap = 8, radius = T.radius, hover_bg = e.enabled and T.hover or nil, opacity = e.enabled and 1 or 0.4,
+    h = 28, pad_x = 8, gap = 8, radius = T.radius, hover_bg = e.enabled and T.hover or nil, animate = A.quick, ease = A.ease_out, opacity = e.enabled and 1 or 0.4,
     cursor = e.enabled and "pointer" or nil,
     on_click = e.enabled and function()
       if sub then
         local path = {}
         for i, id in ipairs(open.path) do path[i] = id end
         path[#path + 1] = e.id
+        way = 1
         open.path = path
       else
         tray.menu_click(open.item, e.id)
@@ -76,24 +80,29 @@ local function entry(e)
 end
 
 popup {
-  name = "traymenu", parent = "bar", each = "monitor", offset = S.popup_margin, width = 240 + 2 * S.popup_margin, keyboard = true,
+  name = "traymenu", parent = "bar", each = "monitor", offset = popups.offset, width = 240 + 2 * S.popup_margin, keyboard = true,
   anchor_to = function() return "tray:" .. (open.item or "") end,
-  visible = function(m) return open.item ~= nil and open.screen == m.name and level() ~= nil end,
-  on_close = close,
+  visible = function(m) return not popups.held() and open.item ~= nil and open.screen == m.name and level() ~= nil end,
+  on_close = function() if not popups.is_frozen() then close() end end,
   view = function()
-    local out = { bg = T.surface, border = T.frame, radius = T.radius, pad = 4, gap = 2, animate = S.fast, enter = { opacity = 0, y = -6 }, exit = { opacity = 0, y = -6 } }
+    -- Each level is a new node, so a submenu comes from the side it was opened to.
+    local out = { key = "level:" .. table.concat(open.path, "/"), gap = 2, animate = A.settle, ease = A.spring, enter = way ~= 0 and { opacity = 0, x = 16 * way } or nil }
     if #open.path > 0 then
       out[1] = row {
-        h = 28, pad_x = 8, gap = 8, radius = T.radius, hover_bg = T.hover, cursor = "pointer", ui.icon("󰅁", 14, T.grey1), ui.text("Back", T.label, T.grey2),
+        h = 28, pad_x = 8, gap = 8, radius = T.radius, hover_bg = T.hover, animate = A.quick, ease = A.ease_out, cursor = "pointer", ui.icon("󰅁", 14, T.grey1), ui.text("Back", T.label, T.grey2),
         on_click = function()
           local path = {}
           for i = 1, #open.path - 1 do path[i] = open.path[i] end
+          way = -1
           open.path = path
         end,
       }
     end
     for _, e in ipairs((level() or {}).children or {}) do if e.visible then out[#out + 1] = entry(e) end end
-    return popups.framed(col(out))
+    return popups.drop {
+      pad = 4, animate = A.settle, ease = A.spring, enter = A.menu_enter, exit = A.menu_exit,
+      col(out),
+    }
   end,
 }
 return M

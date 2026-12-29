@@ -1,5 +1,5 @@
 -- CPU, memory, disk, temperatures, and the heaviest processes.
-local T, S, ui, util, tel, popups = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("services.telemetry"), require("services.popups")
+local T, A, S, ui, util, tel, popups = require("theme"), require("lib.motion"), require("settings"), require("lib.ui"), require("lib.util"), require("services.telemetry"), require("services.popups")
 local processes = require("menus.processes")
 
 local cpu = component(function()
@@ -7,7 +7,7 @@ local cpu = component(function()
   for i, v in ipairs(cores) do
     bars[i] = col {
       grow = 1, w = 1, gap = 3,
-      stack { h = 26, radius = 2, clip = true, bg = T.bg3, row { h_frac = v / 100, w_frac = 1, bg = tel.load_color(v), animate = 400 } },
+      stack { h = 26, radius = 2, clip = true, bg = T.bg3, row { h_frac = 1, w_frac = 1, wipe = v / 100, wipe_from = "bottom", bg = tel.load_color(v), animate = A.gauge, ease = A.spring } },
       ui.caption(i - 1, T.grey0, { text_align = "center" }),
     }
   end

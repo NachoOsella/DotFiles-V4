@@ -1,5 +1,5 @@
 -- One notification, the same in toasts and in the center.
-local T, S, ui, inbox, popups = require("theme"), require("settings"), require("lib.ui"), require("services.inbox"), require("services.popups")
+local T, A, ui, inbox, popups = require("theme"), require("lib.motion"), require("lib.ui"), require("services.inbox"), require("services.popups")
 
 -- Chat apps send the photo of the sender as a small square image. Anything else is a preview.
 local function is_avatar(w, h) return w > 0 and h > 0 and math.max(w, h) <= 512 and w / h >= 0.8 and w / h <= 1.25 end
@@ -11,7 +11,7 @@ return function(p)
   local pw, ph = 0, 0
   if picture then pw, ph = image_size(picture) end
   local avatar = is_avatar(pw, ph)
-  local base = critical and T.crit_fill or p.toast and T.surface or T.bg1
+  local base = critical and T.crit_fill or p.toast and T.raised or T.bg1
 
   local default, actions = nil, {}
   for _, a in ipairs(n.actions) do
@@ -28,7 +28,7 @@ return function(p)
   local function add(label, on_click)
     local main = #buttons == 0
     buttons[#buttons + 1] = button {
-      h = 26, pad_x = 10, radius = T.radius, animate = S.fast,
+      h = 26, pad_x = 10, radius = T.radius, animate = A.quick, ease = A.ease_out,
       bg = main and T.active_fill or T.bg2, hover_bg = main and T.active_hover or T.bg3, press_bg = not main and T.bg4 or nil,
       on_click = on_click,
       ui.text(label, T.label, main and T.accent or T.fg0),
@@ -40,7 +40,7 @@ return function(p)
   local field
   if writing then
     field = col {
-      pad_top = 8, gap = 4, on_click = function() end,
+      pad_top = 8, gap = 4, wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter, on_click = function() end,
       ui.field { h = 32, placeholder = n.placeholder ~= "" and n.placeholder or "Write a reply", text = inbox.reply.text,
         on_change = function(t) inbox.reply.text = t end, on_submit = inbox.send },
       ui.caption("Enter send  ·  Esc cancel", T.grey0),
@@ -67,7 +67,8 @@ return function(p)
 
   local who = (p.toast and n.app ~= "" and n.app .. "  ·  " or "") .. inbox.ago(n.time)
   return stack {
-    bg = base, hover_bg = not critical and (p.toast and T.bg1 or T.bg2) or nil, border = p.toast and T.frame or nil, radius = T.radius, clip = true, animate = S.fast,
+    bg = base, hover_bg = not critical and T.bg2 or nil, radius = p.toast and T.radius_float or T.radius, shadow = p.toast and T.shadow or nil, clip = true,
+    animate = A.fade, ease = A.ease_out,
     cursor = default and not writing and "pointer" or nil, on_click = not writing and open or nil, on_middle_click = function() notifications.dismiss(n.id) end,
     row {
       pad = { 10, 10, p.timeout and p.timeout > 0 and 12 or 10, 10 }, gap = 10, align = "start",
@@ -79,7 +80,7 @@ return function(p)
           ui.text(n.summary ~= "" and n.summary or n.app, T.label, critical and T.critical or T.fg1, { weight = 600, grow = 1 }),
           spacer(4), ui.caption(who, T.grey0, { shrink = 0 }),
           -- The button's space is always reserved, so the time does not jump when it appears.
-          stack { w = 20, h = 20, row { show = "hover", ui.icon_button { icon = "󰅖", height = 20, size = T.label, on_click = function() notifications.dismiss(n.id) end } } },
+          stack { w = 20, h = 20, row { show = "hover", animate = A.quick, ease = A.ease_out, ui.icon_button { icon = "󰅖", height = 20, size = T.label, on_click = function() notifications.dismiss(n.id) end } } },
         },
         n.body ~= "" and ui.text(n.body, T.caption + 1, T.grey2, { markup = true, lines = 4, leading = 1.1 }),
         preview, not writing and #buttons > 0 and row(buttons), field,

@@ -8,7 +8,7 @@ local groups = component(function()
   local out = { max_h = 560, gap = 8 }
   for _, g in ipairs(inbox.groups()) do
     local entries = { key = g.app, gap = 6, ui.section(g.app, {
-      note = tostring(#g.entries), trailing = ui.icon_button { icon = "󰅖", height = 22, size = 13, on_click = function() inbox.dismiss_group(g.app) end },
+      slide = false, note = tostring(#g.entries), trailing = ui.icon_button { icon = "󰅖", height = 22, size = 13, on_click = function() inbox.dismiss_group(g.app) end },
     }) }
     for _, n in ipairs(g.entries) do entries[#entries + 1] = item { key = n.id, item = n } end
     out[#out + 1] = col(entries)

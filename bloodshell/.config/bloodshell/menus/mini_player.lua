@@ -1,5 +1,5 @@
 -- 44 px strip with what is playing. The background shows the progress, as in the bar.
-local T, ui, util, player, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.player"), require("services.popups")
+local T, A, ui, util, player, popups = require("theme"), require("lib.motion"), require("lib.ui"), require("lib.util"), require("services.player"), require("services.popups")
 
 local fill = component(function()
   local p = player.current()
@@ -11,14 +11,16 @@ return component(function()
   if not p then return {} end
   local art = player.art(p)
   return stack {
-    h = 44, radius = T.radius, clip = true, bg = T.bg1, fill {},
+    h = 44, radius = T.radius, clip = true, bg = T.bg1,
+    wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter, fill {},
     row {
       h = 44, gap = 4, pad_right = 4,
       row {
         h = 44, grow = 1, w = 1, gap = 8, cursor = "pointer", on_click = function() popups.push("media") end,
-        art ~= "" and image { src = art, w = 44, h = 44, fit = "cover", radius = T.radius }
+        art ~= "" and image { key = art, animate = A.fade, ease = A.ease_out, enter = { opacity = 0 }, src = art, w = 44, h = 44, fit = "cover", radius = T.radius }
           or row { w = 44, h = 44, radius = T.radius, justify = "center", bg = T.warn_fill, ui.icon(player.icon(p), 20, T.warning) },
         col {
+          key = p.title, animate = A.settle, ease = A.spring, enter = { opacity = 0, x = 8 },
           grow = 1, shrink = 1, ui.text(p.title, T.label, T.fg1, { weight = 600 }), ui.caption(util.join(" · ", p.artist, p.identity), T.grey2),
         },
       },

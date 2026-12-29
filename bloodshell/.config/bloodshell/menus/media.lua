@@ -1,13 +1,13 @@
 -- What is playing: cover art, progress, and controls. The volume is in Sound.
-local T, ui, util, player, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.player"), require("services.popups")
+local T, A, ui, util, player, popups = require("theme"), require("lib.motion"), require("lib.ui"), require("lib.util"), require("services.player"), require("services.popups")
 
 local wheel = player.wheel()
 local cover = component(function()
   local p = player.current()
   local art, spotify = p and player.art(p) or "", p and player.is_spotify(p)
   return row {
-    w = 84, h = 84, radius = T.radius, justify = "center", bg = spotify and T.warn_fill or T.net_fill, on_wheel = wheel,
-    art ~= "" and image { src = art, w = 84, h = 84, fit = "cover", radius = T.radius } or ui.icon(spotify and "󰎈" or "󰖟", 34, spotify and T.warning or T.blue),
+    animate = A.fade, ease = A.ease_out, w = 84, h = 84, radius = T.radius, justify = "center", bg = spotify and T.warn_fill or T.net_fill, on_wheel = wheel,
+    art ~= "" and image { key = art, animate = A.fade, ease = A.ease_out, enter = { opacity = 0 }, src = art, w = 84, h = 84, fit = "cover", radius = T.radius } or ui.icon(spotify and "󰎈" or "󰖟", 34, spotify and T.warning or T.blue),
   }
 end)
 local track = component(function()
@@ -16,6 +16,8 @@ local track = component(function()
   return row {
     h = 84, gap = 12, cover(),
     col {
+      -- The next song comes in from the side.
+      key = p and p.title or "none", animate = A.settle, ease = A.spring, enter = { opacity = 0, x = 10 },
       grow = 1, shrink = 1, gap = 2,
       ui.text(p and p.title ~= "" and p.title or "Nothing playing", T.title, T.fg1, { weight = 600 }),
       ui.text(p and p.artist or "", T.body, T.grey2), album ~= "" and ui.caption(album),

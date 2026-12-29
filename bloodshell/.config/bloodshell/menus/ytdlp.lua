@@ -1,5 +1,5 @@
 -- Download a video or its audio with yt-dlp and copy the file to the clipboard.
-local T, ui, util, ytdlp, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.ytdlp"), require("services.popups")
+local T, A, ui, util, ytdlp, popups = require("theme"), require("lib.motion"), require("lib.ui"), require("lib.util"), require("services.ytdlp"), require("services.popups")
 
 local FORMATS = { { "video", "Video" }, { "audio", "Audio (mp3)" } }
 
@@ -10,7 +10,7 @@ end
 local progress_box = component(function()
   if not ytdlp.downloading then return {} end
   return ui.panel {
-    gap = 6,
+    gap = 6, wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter,
     row {
       gap = 8,
       ui.text(ytdlp.status, T.label, T.fg1, { weight = 600, grow = 1 }),
@@ -56,10 +56,10 @@ popups.menu {
         on_submit = start,
       },
       ui.segmented {
-        options = FORMATS, current = ytdlp.format,
+        w = 440, options = FORMATS, current = ytdlp.format,
         on_select = function(f) ytdlp.format = f end,
       },
-      ytdlp.error ~= "" and ui.note(ytdlp.error, T.critical),
+      ytdlp.error ~= "" and ui.notice(ytdlp.error, T.critical),
       progress_box(),
       recent(),
       ui.caption("Enter download  ·  Tab switch format  ·  Esc close", T.grey0),

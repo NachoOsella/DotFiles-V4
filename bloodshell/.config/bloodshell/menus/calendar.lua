@@ -1,5 +1,12 @@
-local T, ui, inbox, popups, weather = require("theme"), require("lib.ui"), require("services.inbox"), require("services.popups"), require("services.weather")
+local T, A, ui, inbox, popups, weather = require("theme"), require("lib.motion"), require("lib.ui"), require("services.inbox"), require("services.popups"), require("services.weather")
 local view = state { offset = 0 }
+-- Which way the month moved, so the new one comes from that side. 0 when the menu opens.
+local way = 0
+local function go(to)
+  if to == view.offset then return end
+  way = to > view.offset and 1 or -1
+  view.offset = to
+end
 local DAYS = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" }
 
 -- The first day of the month shown. `time.epoch` accepts extra days, so adding days is enough.
@@ -18,7 +25,8 @@ local grid_view = component(function()
 
   local head = { gap = 2, h = 22, spacer(26) }
   for _, d in ipairs(DAYS) do head[#head + 1] = ui.caption(d, T.grey0, { grow = 1, w = 1, text_align = "center" }) end
-  local out = { gap = 2, row(head) }
+  -- The names of the days stay; only the weeks slide.
+  local out = { key = "month:" .. view.offset, gap = 2, animate = A.travel, ease = A.spring, enter = way ~= 0 and { opacity = 0, x = 28 * way } or nil }
   for r = 0, rows - 1 do
     local n = week(y, m, 1 - first + r * 7)
     local line = { gap = 2, h = 30, ui.caption(n, n == this_week and T.accent or T.grey0, { w = 26, text_align = "center" }) }
@@ -27,19 +35,19 @@ local grid_view = component(function()
       local inside = day >= 1 and day <= last
       local today = inside and view.offset == 0 and day == now.day
       line[#line + 1] = row {
-        grow = 1, w = 1, h = 30, justify = "center", radius = T.radius, bg = today and T.active_fill or nil, hover_bg = today and T.active_hover or T.bg1,
+        grow = 1, w = 1, h = 30, justify = "center", radius = T.radius, bg = today and T.active_fill or nil, hover_bg = today and T.active_hover or T.bg1, animate = A.quick, ease = A.ease_out,
         ui.text(inside and day or time.date(time.epoch(y, m, day, 12)).day, T.body, today and T.accent or not inside and T.bg4 or c >= 6 and T.grey1 or T.fg0, { weight = today and 700 or 400 }),
       }
     end
     out[#out + 1] = row(line)
   end
-  return col(out)
+  return col { gap = 2, row(head), col { clip = true, col(out) } }
 end)
 local sky = component(function()
   local now = weather.now
   if now.temp == "" then return {} end
   return row {
-    h = 44, pad_x = 10, gap = 10, radius = T.radius, bg = T.bg1,
+    h = 44, pad_x = 10, gap = 10, radius = T.radius, bg = T.bg1, slide = A.settle,
     ui.icon(weather.icon(), T.icon_large, T.fg0),
     col {
       grow = 1, shrink = 1,
@@ -66,9 +74,9 @@ popups.menu {
   detail = function() return "week " .. tonumber(time.format("%V")) end,
   actions = function()
     return {
-      view.offset ~= 0 and ui.text_button { label = "Today", on_click = function() view.offset = 0 end },
-      ui.icon_button { icon = "󰅁", on_click = function() view.offset = view.offset - 1 end },
-      ui.icon_button { icon = "󰅂", on_click = function() view.offset = view.offset + 1 end },
+      view.offset ~= 0 and ui.text_button { label = "Today", on_click = function() go(0) end },
+      ui.icon_button { icon = "󰅁", on_click = function() go(view.offset - 1) end },
+      ui.icon_button { icon = "󰅂", on_click = function() go(view.offset + 1) end },
     }
   end,
   body = function()
@@ -77,5 +85,5 @@ popups.menu {
       grid_view(), sky(), unread(),
     }
   end,
-  on_open = function() view.offset = 0; weather.update() end,
+  on_open = function() way, view.offset = 0, 0; weather.update() end,
 }

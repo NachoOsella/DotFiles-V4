@@ -1,5 +1,5 @@
 -- Clipboard history, with search and keyboard support.
-local T, ui, util, clips, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.clips"), require("services.popups")
+local T, A, ui, util, clips, popups = require("theme"), require("lib.motion"), require("lib.ui"), require("lib.util"), require("services.clips"), require("services.popups")
 local view = state { query = "", at = 1 }
 
 local function filtered()
@@ -17,10 +17,10 @@ local entry = component(function(p)
   local e, current = p.item, p.current
   local picture = e.image and clips.thumbnail(e)
   return row {
-    h = e.image and 72 or 34, pad_x = 10, gap = 10, radius = T.radius, bg = current and T.active_fill or nil, hover_bg = not current and T.bg1 or nil, cursor = "pointer",
+    h = e.image and 72 or 34, pad_x = 10, gap = 10, radius = T.radius, bg = current and T.active_fill or nil, hover_bg = not current and T.bg1 or nil, animate = A.micro, ease = A.ease_out, cursor = "pointer",
     on_click = function() choose(e) end, on_middle_click = function() clips.remove(e) end,
     e.image and row { w = 84, h = 56, justify = "center", picture and image { src = picture, w = 84, h = 56 } },
-    ui.text(e.text, e.image and T.caption or T.label, e.image and T.grey1 or current and T.fg1 or T.fg0, { grow = 1 }),
+    ui.text(e.text, e.image and T.caption or T.label, e.image and T.grey1 or current and T.fg1 or T.fg0, { grow = 1, animate = A.micro, ease = A.ease_out }),
   }
 end)
 local results = component(function()

@@ -1,5 +1,5 @@
 -- Calculator to use with the pointer; typing works too.
-local T, S, ui, util, calc, popups = require("theme"), require("settings"), require("lib.ui"), require("lib.util"), require("services.calculator"), require("services.popups")
+local T, A, S, ui, util, calc, popups = require("theme"), require("lib.motion"), require("settings"), require("lib.ui"), require("lib.util"), require("services.calculator"), require("services.popups")
 
 -- { label, what it does, class }
 local KEYS = {
@@ -34,7 +34,7 @@ local pad = component(function()
     util.map(KEYS, function(k)
       local accent, op, act = k[3] == "accent", k[3] == "op", k[2]
       return row {
-        h = 42, radius = T.radius, justify = "center", cursor = "pointer", animate = S.fast, border = op and T.border or nil,
+        h = 42, radius = T.radius, justify = "center", cursor = "pointer", animate = A.micro, ease = A.ease_out, border = op and T.border or nil,
         bg = accent and T.active_fill or op and T.bg0 or T.bg1, hover_bg = accent and T.active_hover or T.bg2, press_bg = not accent and T.bg3 or nil,
         on_click = type(act) == "function" and act or function() calc.append(act) end,
         ui.text(k[1], T.title, accent and T.accent or op and T.grey2 or T.fg1, { weight = accent and 700 or 400 }),

@@ -1,5 +1,5 @@
 -- Network: the current connection, the traffic, and the nearby networks.
-local T, ui, util, net, popups = require("theme"), require("lib.ui"), require("lib.util"), require("services.net"), require("services.popups")
+local T, A, ui, util, net, popups = require("theme"), require("lib.motion"), require("lib.ui"), require("lib.util"), require("services.net"), require("services.popups")
 -- The network asking for a password, and what was typed.
 local ask = state { path = nil, password = "", error = "" }
 network.on("error", function(message) ask.error = message end)
@@ -28,7 +28,7 @@ local current = component(function()
   local n = util.find(network.networks, function(x) return x.connected end)
   local function fact(label, value) return col { grow = 1, w = 1, ui.caption(label, T.grey2), ui.text(value, T.label, T.fg1) } end
   return col {
-    pad = 10, gap = 10, radius = T.radius, bg = on and T.active_fill or T.bg1,
+    pad = 10, gap = 10, radius = T.radius, bg = on and T.active_fill or T.bg1, animate = A.fade, ease = A.ease_out,
     row {
       h = 34, gap = 10,
       ui.icon(wired and "󰈀" or net.icon(network.strength), 22, on and T.accent or T.grey0, { w = 24 }),
@@ -59,7 +59,7 @@ end)
 local function entry(n)
   local open, easy = ask.path == n.path, n.known or n.type == "open"
   return col {
-    key = n.path,
+    key = n.path, slide = A.settle,
     ui.list_row {
       icon = net.icon(n.strength), label = n.name, sublabel = n.connecting and "Connecting…" or net.security(n) .. (n.known and " · saved" or ""),
       detail = (n.type == "open" and "" or "󰌾 ") .. util.round(n.strength * 100) .. "%", hover_detail = easy and "Connect" or "Join", expanded = open,
@@ -67,6 +67,7 @@ local function entry(n)
     },
     open and row {
       h = 40, pad_left = 38, pad_right = 10, gap = 6, radius = T.radius, bg = T.bg1,
+      wipe_from = "top", animate = A.settle, ease = A.spring, enter = A.drawer_enter,
       ui.field { grow = 1, password = true, placeholder = "Password", text = ask.password, on_change = function(s) ask.password = s end, on_submit = join },
       ui.text_button { label = "Connect", tone = "primary", enabled = ask.password ~= "", on_click = join },
     },
@@ -78,14 +79,14 @@ local nearby = component(function()
   list = util.take(util.sorted(list, function(a, b) return a.strength > b.strength end), 8)
   return { ui.section("Networks", { note = #list .. " found" }), col { gap = 2, util.map(list, entry) } }
 end)
-local problem = component(function() return ask.error ~= "" and ui.note(ask.error, T.warning) or {} end)
+local problem = component(function() return ask.error ~= "" and ui.notice(ask.error, T.warning) or {} end)
 
 popups.menu {
   name = "network", anchor = "network", keyboard = true, title = "Network",
   detail = function() return util.join(" · ", "iwd", network.interface) end,
   actions = function()
     return {
-      network.enabled and ui.icon_button { icon = "󰑓", on_click = network.scan },
+      network.enabled and ui.icon_button { icon = "󰑓", selected = network.scanning, loop = network.scanning and A.spin or nil, on_click = network.scan },
       ui.header_switch(network.enabled, function() network.set_enabled(not network.enabled) end, network.available),
     }
   end,
