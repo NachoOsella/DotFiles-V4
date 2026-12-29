@@ -29,7 +29,7 @@ I keep it simple. One tool per job, all tied together with Gruvbox Material Dark
 | Editor | Neovim on top of LazyVim |
 | Bar, launcher, and widgets | Bloodshell |
 | File management | Yazi (terminal & file chooser via `xdg-desktop-portal-termfilechooser`), pcmanfm-qt |
-| System | PipeWire, iwd with systemd-networkd, power-profiles-daemon, SDDM with the sddm-gruvbox theme, btop, Fastfetch, zathura, KeePassXC |
+| System | PipeWire, iwd with systemd-networkd, power-profiles-daemon, greetd with a Bloodshell greeter, [blood-top](https://github.com/NachoOsella/blood-top) as the task manager, Fastfetch, zathura, KeePassXC |
 
 Wallpapers live in `assets/wallpapers`. The Death Star one in the header is the default.
 
@@ -140,7 +140,7 @@ dotfiles/
 ├── xdg-desktop-portal/   # Hyprland portal routing and Yazi terminal file chooser
 ├── kitty/ fish/ starship/# terminal stack
 ├── nvim/                 # LazyVim setup, plugins in lua/plugins/
-├── yazi/ btop/ fastfetch/ lsd/ zathura/ gtk/ qt/ ...
+├── yazi/ blood-top/ btop/ fastfetch/ lsd/ zathura/ gtk/ qt/ ...
 ├── packages/
 │   ├── pacman.txt        # official packages
 │   └── aur.txt           # AUR packages
@@ -159,9 +159,9 @@ Host-specific things live under `hosts/<host>`. If your hostname matches, the sc
 
 No surprises. Each step is a separate script you can run on its own.
 
-- Installs packages from `packages/pacman.txt` and `packages/aur.txt` (plus any `hosts/<host>/packages` overlay) and installs [Bloodshell](https://github.com/NachoOsella/bloodshell) via its install script (`curl -fsSL https://raw.githubusercontent.com/NachoOsella/bloodshell/main/install.sh | bash`).
+- Installs packages from `packages/pacman.txt` and `packages/aur.txt` (plus any `hosts/<host>/packages` overlay) and installs [Bloodshell](https://github.com/NachoOsella/bloodshell) via its install script (`curl -fsSL https://raw.githubusercontent.com/NachoOsella/bloodshell/main/install.sh | bash`) and blood-top the same way, into `~/.local/bin`.
 - Links user configs with GNU Stow. It checks for conflicts first and will not overwrite your files silently.
-- Enables services listed in `hosts/<host>/services/system.txt` and `user.txt`, and masks units in `system-disable.txt` when a host defines it. On this host that means docker, iwd, systemd-networkd, sddm, power-profiles-daemon, sshd, and the PipeWire/WirePlumber user services.
+- Enables services listed in `hosts/<host>/services/system.txt` and `user.txt`, and masks units in `system-disable.txt` when a host defines it. On this host that means docker, iwd, systemd-networkd, greetd, power-profiles-daemon, sshd, and the PipeWire/WirePlumber user services.
 
 Prefer the smaller scripts when you only want part of it:
 

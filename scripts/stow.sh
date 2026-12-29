@@ -33,6 +33,7 @@ PACKAGES=(
 	"bloodshell"
 	"lazygit"
 	"yazi"
+	"blood-top"
 	"btop"
 	"fastfetch"
 	"hunk"

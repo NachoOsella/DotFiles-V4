@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=blood-top
+GenericName=Task Manager
+GenericName[es]=Administrador de tareas
+Comment=Processes, performance and system usage
+Comment[es]=Procesos, rendimiento y uso del sistema
+Icon=utilities-system-monitor
+Exec=kitty --app-id=blood-top -T blood-top -e blood-top
+Terminal=false
+Categories=System;Monitor;
+Keywords=system;process;task;monitor;tareas;procesos;

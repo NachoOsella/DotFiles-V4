@@ -31,6 +31,7 @@ git
 github-cli
 gnome-calculator
 gpu-screen-recorder
+greetd
 grim
 gst-plugin-pipewire
 gst-plugin-va
@@ -106,7 +107,6 @@ rofi
 rofi-emoji
 rustup
 satty
-sddm
 smartmontools
 sof-firmware
 spotify-launcher

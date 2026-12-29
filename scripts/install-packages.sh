@@ -88,6 +88,21 @@ install_bloodshell() {
 	curl -fsSL https://raw.githubusercontent.com/NachoOsella/bloodshell/main/install.sh | bash
 }
 
+install_blood_top() {
+	if command_exists blood-top || [[ -x "$HOME/.local/bin/blood-top" ]]; then
+		return 0
+	fi
+
+	if ((DRY_RUN)); then
+		log "[dry-run] Would install blood-top via https://raw.githubusercontent.com/NachoOsella/blood-top/main/install.sh"
+		return 0
+	fi
+
+	require_command curl
+	log "Installing blood-top"
+	curl -fsSL https://raw.githubusercontent.com/NachoOsella/blood-top/main/install.sh | bash
+}
+
 if ((${#PACMAN_PACKAGES[@]} > 0)); then
 	log "Installing ${#PACMAN_PACKAGES[@]} official packages for host '$HOST'"
 	print_package_grid "${PACMAN_PACKAGES[@]}"
@@ -126,3 +141,4 @@ else
 fi
 
 install_bloodshell
+install_blood_top

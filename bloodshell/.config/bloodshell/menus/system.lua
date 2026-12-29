@@ -50,7 +50,7 @@ end)
 popups.menu {
   name = "system", title = "System", detail = function() return "Linux " .. system.kernel .. " · " .. tel.uptime() end,
   anchor = function() return system.memory.ratio >= S.memory_warning and "system" or "control" end,
-  actions = function() return ui.icon_button { icon = "󰄪", on_click = function() popups.close(); exec { "kitty", "-e", "btop" } end } end,
+  actions = function() return ui.icon_button { icon = "󰄪", on_click = function() popups.close(); exec { "kitty", "--app-id=blood-top", "-T", "blood-top", "-e", "blood-top" } end } end,
   body = function() return { cpu(), space(), heat(), order(), processes { count = 7 } } end,
   on_close = function() tel.sort.by = "cpu" end,
 }
