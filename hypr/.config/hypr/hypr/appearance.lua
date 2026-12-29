@@ -33,4 +33,9 @@ hl.config({
         force_default_wallpaper = -1,
         allow_session_lock_restore = true,
     },
+
+    xwayland = {
+        -- Render XWayland apps at native pixels instead of upscaling on fractional outputs.
+        force_zero_scaling = true,
+    },
 })
