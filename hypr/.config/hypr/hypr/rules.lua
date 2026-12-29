@@ -66,7 +66,7 @@ hl.window_rule({ name = "steam-main-size", match = { class = "steam", title = "S
 -- No compositor animations for selection overlays, nor for Bloodshell, which animates its own surfaces.
 hl.layer_rule({ name = "hyprpicker-no-animation", match = { namespace = "^(hyprpicker)$" }, no_anim = true })
 hl.layer_rule({ name = "selection-no-animation", match = { namespace = "^(selection)$" }, no_anim = true })
-hl.layer_rule({ name = "bloodshell-no-animation", match = { namespace = "^bloodshell:" }, no_anim = true })
+hl.layer_rule({ name = "bloodshell-no-animation", match = { namespace = "^bloodshell:.*$" }, no_anim = true })
 
 -- Blur behind translucent Bloodshell layers.
 hl.layer_rule({
