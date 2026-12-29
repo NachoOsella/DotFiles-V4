@@ -49,7 +49,8 @@ trap 'rm -rf "$tmpdir"' EXIT
 pacman -Qqe | sort -u >"$tmpdir/explicit.txt"
 pacman -Qqem | sort -u >"$tmpdir/aur.txt"
 comm -23 "$tmpdir/explicit.txt" "$tmpdir/aur.txt" >"$PACKAGES_DIR/pacman.txt"
-cp "$tmpdir/aur.txt" "$PACKAGES_DIR/aur.txt"
+# bloodshell-bin is installed via its upstream install.sh script, not the AUR.
+grep -vx 'bloodshell-bin' "$tmpdir/aur.txt" >"$PACKAGES_DIR/aur.txt" || true
 
 if ((CAPTURE_SERVICES)); then
 	if command_exists systemctl; then

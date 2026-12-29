@@ -1,5 +1,7 @@
 p11-kit-server.socket
 pipewire-pulse.socket
 pipewire.socket
+systemd-ptybrokerd.socket
+systemd-storage-fs.socket
 wireplumber.service
 xdg-user-dirs.service

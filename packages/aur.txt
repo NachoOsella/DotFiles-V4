@@ -1,9 +1,10 @@
 acer-wmi-battery-dkms
-brave-origin-bin
+bloodshot-bin
 gruvbox-dark-icons-gtk
-spotifast-bin
-ttf-openmono-nerd
+helium-browser-bin
+opentunnel-bin
+t3code-bin
+twingate
 vesktop
 xdg-desktop-portal-termfilechooser
 yay
-yay-debug

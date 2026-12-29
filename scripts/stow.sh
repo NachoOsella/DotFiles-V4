@@ -30,7 +30,7 @@ PACKAGES=(
 	"kitty"
 	"fish"
 	"nvim"
-	"quickshell"
+	"bloodshell"
 	"lazygit"
 	"yazi"
 	"btop"

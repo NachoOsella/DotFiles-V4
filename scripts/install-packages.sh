@@ -73,6 +73,21 @@ install_yay() {
 	)
 }
 
+install_bloodshell() {
+	if command_exists bloodshell; then
+		return 0
+	fi
+
+	if ((DRY_RUN)); then
+		log "[dry-run] Would install bloodshell via https://raw.githubusercontent.com/NachoOsella/bloodshell/main/install.sh"
+		return 0
+	fi
+
+	require_command curl
+	log "Installing bloodshell"
+	curl -fsSL https://raw.githubusercontent.com/NachoOsella/bloodshell/main/install.sh | bash
+}
+
 if ((${#PACMAN_PACKAGES[@]} > 0)); then
 	log "Installing ${#PACMAN_PACKAGES[@]} official packages for host '$HOST'"
 	print_package_grid "${PACMAN_PACKAGES[@]}"
@@ -89,24 +104,25 @@ if ((PACMAN_ONLY)); then
 	exit 0
 fi
 
-if ((${#AUR_PACKAGES[@]} == 0)); then
-	log "No AUR packages declared for host '$HOST'"
-	exit 0
-fi
+if ((${#AUR_PACKAGES[@]} > 0)); then
+	if ! command_exists yay && ! command_exists paru; then
+		install_yay
+	fi
 
-if ! command_exists yay && ! command_exists paru; then
-	install_yay
-fi
+	HELPER="yay"
+	if command_exists paru; then
+		HELPER="paru"
+	fi
 
-HELPER="yay"
-if command_exists paru; then
-	HELPER="paru"
-fi
-
-log "Installing ${#AUR_PACKAGES[@]} AUR packages with $HELPER"
-print_package_grid "${AUR_PACKAGES[@]}"
-if ((DRY_RUN)); then
-	execute_spinner "Simulating $HELPER installation" sleep 1.5
+	log "Installing ${#AUR_PACKAGES[@]} AUR packages with $HELPER"
+	print_package_grid "${AUR_PACKAGES[@]}"
+	if ((DRY_RUN)); then
+		execute_spinner "Simulating $HELPER installation" sleep 1.5
+	else
+		execute_spinner "Running $HELPER" "$HELPER" -S --needed --noconfirm "${AUR_PACKAGES[@]}"
+	fi
 else
-	execute_spinner "Running $HELPER" "$HELPER" -S --needed --noconfirm "${AUR_PACKAGES[@]}"
+	log "No AUR packages declared for host '$HOST'"
 fi
+
+install_bloodshell

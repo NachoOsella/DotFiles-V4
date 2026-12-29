@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/screenshots/desktop.png" width="100%" alt="Hyprland desktop with the Quickshell bar" style="border-radius: 10px; margin-bottom: 20px;">
+<img src="assets/screenshots/desktop.png" width="100%" alt="Hyprland desktop with the Bloodshell bar" style="border-radius: 10px; margin-bottom: 20px;">
 
 # Hyprland dotfiles
 
@@ -27,9 +27,8 @@ I keep it simple. One tool per job, all tied together with Gruvbox Material Dark
 | Shell | Fish + Starship |
 | Terminal | Kitty |
 | Editor | Neovim on top of LazyVim |
-| Launcher | Bloodshell |
-| Bar and desktop widgets | Quickshell |
-| File management | Yazi in the terminal, pcmanfm-qt for the rest |
+| Bar, launcher, and widgets | Bloodshell |
+| File management | Yazi (terminal & file chooser via `xdg-desktop-portal-termfilechooser`), pcmanfm-qt |
 | System | PipeWire, iwd with systemd-networkd, power-profiles-daemon, SDDM with the sddm-gruvbox theme, btop, Fastfetch, zathura, KeePassXC |
 
 Wallpapers live in `assets/wallpapers`. The Death Star one in the header is the default.
@@ -48,13 +47,10 @@ Bloodshell, Hyprland and Kitty share one small design system called Tint.
 <div align="center">
 
 ### Launcher
-<img src="assets/screenshots/launcher.png" width="90%" alt="Rofi launcher with app icons" style="border-radius: 8px; margin-bottom: 24px;">
+<img src="assets/screenshots/launcher.png" width="90%" alt="Bloodshell launcher with app icons" style="border-radius: 8px; margin-bottom: 24px;">
 
 ### Control center
-<img src="assets/screenshots/control-center.png" width="90%" alt="Quickshell control center" style="border-radius: 8px; margin-bottom: 24px;">
-
-### Menus: System, Sound, Energy, Media, Calendar, Session
-<img src="assets/screenshots/quickshell-menus.jpg" width="90%" alt="Quickshell menus" style="border-radius: 8px; margin-bottom: 24px;">
+<img src="assets/screenshots/control-center.png" width="90%" alt="Bloodshell control center" style="border-radius: 8px; margin-bottom: 24px;">
 
 ### Development
 <img src="assets/screenshots/nvim-yazi.png" width="90%" alt="Neovim and Yazi" style="border-radius: 8px; margin-bottom: 24px;">
@@ -97,14 +93,14 @@ Best if you want to steal an app or two without touching your system.
 ./scripts/install-user.sh
 
 # or pick what you need
-./scripts/stow.sh install kitty nvim quickshell
+./scripts/stow.sh install kitty nvim bloodshell
 ./scripts/stow.sh list
 ```
 
 Preview before you link:
 
 ```bash
-stow -n -v kitty nvim quickshell
+stow -n -v kitty nvim bloodshell
 ```
 
 This path never installs packages, never writes to `/etc`, and never touches services.
@@ -140,13 +136,14 @@ Everything is a Stow package. Each folder at the root maps to `~/.config` or sim
 dotfiles/
 ├── assets/               # screenshots/ and wallpapers/
 ├── hypr/                 # Hyprland, Hypridle, keybinds in hypr/.config/hypr/hypr/binds.lua
-├── quickshell/           # bar, control center with drill-down menus, notifications, OSD, clipboard, calculator, screenshots
+├── bloodshell/           # bar, control center with drill-down menus, notifications, OSD, launcher, clipboard, calculator, screenshots
+├── xdg-desktop-portal/   # Hyprland portal routing and Yazi terminal file chooser
 ├── kitty/ fish/ starship/# terminal stack
 ├── nvim/                 # LazyVim setup, plugins in lua/plugins/
 ├── yazi/ btop/ fastfetch/ lsd/ zathura/ gtk/ qt/ ...
 ├── packages/
-│   ├── pacman.txt        # 130 official packages
-│   └── aur.txt           # 7 AUR packages
+│   ├── pacman.txt        # official packages
+│   └── aur.txt           # AUR packages
 ├── hosts/archlinux/      # per-host overlays for packages and services
 └── scripts/
     ├── bootstrap.sh      # full setup. packages + stow + services
@@ -162,7 +159,7 @@ Host-specific things live under `hosts/<host>`. If your hostname matches, the sc
 
 No surprises. Each step is a separate script you can run on its own.
 
-- Installs packages from `packages/pacman.txt` and `packages/aur.txt`, plus any `hosts/<host>/packages` overlay.
+- Installs packages from `packages/pacman.txt` and `packages/aur.txt` (plus any `hosts/<host>/packages` overlay) and installs [Bloodshell](https://github.com/NachoOsella/bloodshell) via its install script (`curl -fsSL https://raw.githubusercontent.com/NachoOsella/bloodshell/main/install.sh | bash`).
 - Links user configs with GNU Stow. It checks for conflicts first and will not overwrite your files silently.
 - Enables services listed in `hosts/<host>/services/system.txt` and `user.txt`, and masks units in `system-disable.txt` when a host defines it. On this host that means docker, iwd, systemd-networkd, sddm, power-profiles-daemon, sshd, and the PipeWire/WirePlumber user services.
 

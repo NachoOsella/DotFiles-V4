@@ -1,10 +1,10 @@
 # bloodshell config
 
-The same desktop as `quickshell/`, written in Lua for [bloodshell](https://github.com/NachoOsella/bloodshell): wallpaper, top bar, 15 menus, notifications, OSD, app launcher, emoji picker, clipboard history, calculator, yt-dlp downloader, screenshot overlay, lock screen and password prompt.
+Desktop shell written in Lua for [bloodshell](https://github.com/NachoOsella/bloodshell): wallpaper, top bar, menus, notifications, OSD, app launcher, emoji picker, clipboard history, calculator, yt-dlp downloader, screenshot overlay, lock screen and password prompt.
 
 ## Dependencies
 
-- `bloodshell` 0.1.4 or later, from the `bloodshell-bin` package: `install.sh` in its repo installs the latest release
+- `bloodshell` 0.1.4 or later (`curl -fsSL https://raw.githubusercontent.com/NachoOsella/bloodshell/main/install.sh | bash`)
 - JetBrainsMono Nerd Font, Symbols Nerd Font
 - iwd + systemd-networkd, PipeWire + WirePlumber (`wpctl`), UPower, power-profiles-daemon
 - `cliphist` + `wl-clipboard`, `qalc` (libqalculate), `libnotify`
@@ -33,8 +33,6 @@ theme.lua        palette and type scale
 settings.lua     sizes and timings
 lib/             shared widgets (ui) and helpers (util)
 services/        state behind the menus: popups, inbox, sound, energy, clips, recording...
-bar/  menus/     bar modules and the 12 menus
+bar/  menus/     bar modules and the menus
 wallpaper.lua card.lua toasts.lua osd.lua screenshot.lua
 ```
-
-The design rules are the ones in `quickshell/.config/quickshell/README.md`.

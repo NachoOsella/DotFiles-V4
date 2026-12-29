@@ -23,4 +23,4 @@ Arch + Hyprland dotfiles. Most top-level directories are GNU Stow packages that 
 - `capture-system.sh` regenerates `packages/*.txt` and the host service lists from the live machine. Always review its diff before committing.
 - `pi` package side effect: `stow.sh` runs `npm install --ignore-scripts` in `pi/.pi/agent` on fresh clones and symlinks its `node_modules` to `~/.pi/agent/node_modules`. Warns (does not fail) if `npm` is missing.
 - Do not commit: `nvim lazy-lock.json`, `fish_variables`, `yazi plugins/`, `**/.pi/tasks/`, `pi sessions|git|auth.json|crash.log`, `*.kdbx`, `keepassxc.ini`, `*.pem/*.key/*secret*` — see `.gitignore`.
-- Live stack: Quickshell is the bar. Hypr keybinds live in `hypr/.config/hypr/hypr/binds.lua`. `nvim/` is LazyVim, plugins in `lua/plugins/`.
+- Live stack: Bloodshell is the bar. Hypr keybinds live in `hypr/.config/hypr/hypr/binds.lua`. `nvim/` is LazyVim, plugins in `lua/plugins/`.
