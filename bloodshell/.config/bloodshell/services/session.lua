@@ -2,8 +2,14 @@
 -- actions that end the session.
 local M = state { awake = false, night = false, night_available = false }
 
+-- A reload empties `state` and drops the inhibitor, and saving any file of the config reloads it.
+local kept = keep("session", { awake = false })
+M.awake = kept.awake
+if M.awake then idle_inhibit(true) end
+
 function M.toggle_awake()
   M.awake = not M.awake
+  kept.awake = M.awake
   idle_inhibit(M.awake)
 end
 
