@@ -9,7 +9,7 @@ return {
   workspaces = 10, persistent = 5, persistent_dual = 6,
   volume_step = 0.05, memory_warning = 0.8,
   battery_low = 20, battery_critical = 10,
-  -- City for the weather, such as "Cordoba". Empty: wttr.in guesses it from the IP address.
+  -- City for the weather, such as "Cordoba". Empty: found from the IP address.
   weather_location = "",
   -- scripts/set-wallpaper.sh rewrites this line.
   wallpaper = (env.HOME or "") .. "/dotfiles/assets/wallpapers/wallpaper.png",

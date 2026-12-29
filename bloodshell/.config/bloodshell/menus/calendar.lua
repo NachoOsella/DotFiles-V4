@@ -43,18 +43,18 @@ local grid_view = component(function()
   end
   return col { gap = 2, row(head), col { clip = true, col(out) } }
 end)
+-- Always the same height, with or without an answer, so the menu does not grow while open.
 local sky = component(function()
-  local now = weather.now
-  if now.temp == "" then return {} end
+  local now, ready = weather.now, weather.ready()
   return row {
     h = 44, pad_x = 10, gap = 10, radius = T.radius, bg = T.bg1, slide = A.settle,
-    ui.icon(weather.icon(), T.icon_large, T.fg0),
+    ui.icon(ready and weather.icon() or "󰖐", T.icon_large, ready and T.fg0 or T.grey0),
     col {
       grow = 1, shrink = 1,
-      ui.text(now.temp .. "°  " .. now.text, T.label, T.fg1, { weight = 600 }),
-      ui.caption("Feels " .. now.feels .. "°  ·  " .. now.city),
+      ui.text(ready and now.temp .. "°  " .. weather.text() or "Weather", T.label, ready and T.fg1 or T.grey1, { weight = 600 }),
+      ui.caption(ready and "Feels " .. now.feels .. "°  ·  " .. now.city or "No data yet"),
     },
-    ui.caption(now.low .. "° / " .. now.high .. "°", T.grey2, { shrink = 0 }),
+    ready and ui.caption(now.low .. "° / " .. now.high .. "°", T.grey2, { shrink = 0 }),
   }
 end)
 local unread = component(function()
@@ -86,5 +86,5 @@ popups.menu {
       grid_view(), sky(), unread(),
     }
   end,
-  on_open = function() way, view.offset = 0, 0; weather.update() end,
+  on_open = function() way, view.offset = 0, 0 end,
 }
