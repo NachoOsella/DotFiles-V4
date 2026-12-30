@@ -175,6 +175,8 @@ Prefer the smaller scripts when you only want part of it:
 
 I use this setup every day, so I optimize for speed over novelty. Super + Return opens Kitty. Super + D opens the launcher. Super + C opens the control center, Super + Shift + N the notifications, Super + Shift + V the clipboard and Super + M the session menu. Super + h j k l moves focus, add Shift to move windows, add Ctrl to resize. Workspaces are Super + 1..0. The rest is in `hypr/.config/hypr/hypr/binds.lua`.
 
+If the login screen fails or loops, follow [docs/greeter-recovery.md](docs/greeter-recovery.md) from another TTY.
+
 If something looks off after stowing, run `stow -R` on that package or `scripts/check.sh` to see what the bootstrap expects.
 
 Steal what you like, ignore the rest. If you fork it, make it yours. That is the whole point of dotfiles.

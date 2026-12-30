@@ -57,7 +57,9 @@ SHELL_SCRIPTS=(
 	"$DOTFILES_DIR/scripts/enable-services.sh"
 	"$DOTFILES_DIR/scripts/capture-system.sh"
 	"$DOTFILES_DIR/scripts/check.sh"
+	"$DOTFILES_DIR/scripts/greeter.sh"
 	"$DOTFILES_DIR/scripts/lib.sh"
+	"$DOTFILES_DIR/scripts/tests/test_greeter.sh"
 	"$DOTFILES_DIR/scripts/set-wallpaper.sh"
 	"$DOTFILES_DIR/hypr/.config/hypr/scripts/screenshot-all.sh"
 	"$DOTFILES_DIR/hypr/.config/hypr/scripts/screen-record.sh"
@@ -76,6 +78,10 @@ if command_exists shellcheck; then
 	fi
 else
 	warn "shellcheck is not installed; skipping static shell analysis"
+fi
+
+if ! bash "$DOTFILES_DIR/scripts/tests/test_greeter.sh"; then
+	STATUS=1
 fi
 
 if ((STATUS == 0)); then

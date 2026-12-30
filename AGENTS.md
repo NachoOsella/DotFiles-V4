@@ -20,6 +20,7 @@ Arch + Hyprland dotfiles. Most top-level directories are GNU Stow packages that 
 - Package/service manifests must stay sorted and unique, no blank-line/comment tricks to bypass: `packages/pacman.txt`, `packages/aur.txt`, `hosts/<host>/services/{system,user}.txt`. `check.sh` enforces this.
 - Host overlays layer on top of base: `hosts/<hostname>/packages|services`. Only `hosts/archlinux` exists. Host is detected from `/etc/hostname` (override with `DOTFILES_HOST` or `--host`); a missing overlay falls back to `hosts/default` or base-only with a warning.
 - `/etc` is **not** versioned here. System configuration is managed by hand on each machine. An earlier `system/` mirror was removed deliberately; do not reintroduce it without restoring the corresponding scripts.
+- `/etc/greetd` is one of those: `scripts/greeter.sh check|logs` looks at it and `docs/greeter-recovery.md` explains it. greetd joins the session command with spaces and gives it to a shell, so never use `sh -c "..."` there.
 - `capture-system.sh` regenerates `packages/*.txt` and the host service lists from the live machine. Always review its diff before committing.
 - `pi` package side effect: `stow.sh` runs `npm install --ignore-scripts` in `pi/.pi/agent` on fresh clones and symlinks its `node_modules` to `~/.pi/agent/node_modules`. Warns (does not fail) if `npm` is missing.
 - Do not commit: `nvim lazy-lock.json`, `fish_variables`, `yazi plugins/`, `**/.pi/tasks/`, `pi sessions|git|auth.json|crash.log`, `*.kdbx`, `keepassxc.ini`, `*.pem/*.key/*secret*` — see `.gitignore`.

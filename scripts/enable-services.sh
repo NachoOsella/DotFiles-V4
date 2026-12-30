@@ -59,10 +59,15 @@ fi
 if ((${#SYSTEM_UNITS[@]} > 0)); then
 	log "Enabling system units for host '$HOST'"
 	for unit in "${SYSTEM_UNITS[@]}"; do
+		now=(--now)
+		# Starting it takes over TTY 1, and whatever is running there. It waits for the next boot.
+		if [[ "$unit" == greetd.service ]]; then
+			now=()
+		fi
 		if ((DRY_RUN)); then
-			log "[dry-run] systemctl enable --now $unit"
+			log "[dry-run] systemctl enable ${now[*]:+--now }$unit"
 		else
-			sudo systemctl enable --now "$unit"
+			sudo systemctl enable "${now[@]}" "$unit"
 		fi
 	done
 fi
